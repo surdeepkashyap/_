@@ -31,11 +31,19 @@ export function BlueprintNode({
   const [phase, setPhase] = useState<NodePhase>(instant ? 'built' : 'idle');
   const [yellowPulse, setYellowPulse] = useState(false);
 
+  const bootReady = !waitForBoot || bootPhase !== 'booting';
+  const drawnBuildKeyRef = useRef<number>(instant ? buildKey : 0);
+
   useEffect(() => {
     if (instant) {
+      drawnBuildKeyRef.current = buildKey;
       setPhase('built');
       setYellowPulse(false);
       unregisterTarget(nodeId);
+      return;
+    }
+
+    if (drawnBuildKeyRef.current === buildKey) {
       return;
     }
 
@@ -44,7 +52,7 @@ export function BlueprintNode({
     const el = ref.current;
     if (!el) return;
 
-    if (waitForBoot && bootPhase === 'booting') {
+    if (!bootReady) {
       return;
     }
 
@@ -60,6 +68,7 @@ export function BlueprintNode({
       const delay = computeStaggerDelay(order, waveTotal, 460);
 
       startTimer = window.setTimeout(() => {
+        drawnBuildKeyRef.current = buildKey;
         const rect = el.getBoundingClientRect();
         registerTarget({
           id: nodeId,
@@ -135,8 +144,7 @@ export function BlueprintNode({
   }, [
     buildKey,
     instant,
-    waitForBoot,
-    bootPhase,
+    bootReady,
     order,
     waveTotal,
     flashYellow,
