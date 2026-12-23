@@ -8,6 +8,7 @@ import {
   project3DPoint,
 } from '../utils/scroll3dMath';
 import { BlueprintNode } from './BlueprintNode';
+import { SyntaxText } from './SyntaxText';
 
 interface Vec3 {
   x: number;
@@ -100,10 +101,10 @@ function lerpVec3(a: Vec3, b: Vec3, t: number): Vec3 {
 }
 
 const LITE_STAGE_ASCII = [
-  '[stream] -> [schema_check] -> [tensor(B, 3, 224, 224)]',
-  '[tokens] -> [multi_head_attn(8x)] -> [context_8192]',
-  '[grad_step] -> [loss_0.042] -> [p95_38ms_quantized]',
-  '[fastapi] -> [shadow_canary] -> [sla_99.94%_live]',
+  'stream -> schema_check -> tensor(B, 3, 224, 224)',
+  'tokens -> multi_head_attn(8x) -> context_8192',
+  'grad_step -> loss_0.042 -> p95 38ms quantized',
+  'FastAPI -> shadow_canary -> SLA 99.94% live',
 ];
 
 export function Scroll3DShowcase() {
@@ -224,7 +225,7 @@ export function Scroll3DShowcase() {
           const dist = Math.hypot(a.sx - b.sx, a.sy - b.sy);
           if (dist < 110) {
             ctx.strokeStyle =
-              i % 2 === 0 ? 'rgba(74, 222, 128, 0.25)' : 'rgba(34, 211, 238, 0.22)';
+              i % 2 === 0 ? 'rgba(97, 175, 239, 0.25)' : 'rgba(198, 120, 221, 0.24)';
             ctx.beginPath();
             ctx.moveTo(a.sx, a.sy);
             ctx.lineTo(b.sx, b.sy);
@@ -234,7 +235,7 @@ export function Scroll3DShowcase() {
       }
 
       if (p > 0.42) {
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.strokeStyle = 'rgba(229, 192, 123, 0.25)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.ellipse(
@@ -250,14 +251,16 @@ export function Scroll3DShowcase() {
       }
 
       for (const pt of projected) {
-        const alpha = Math.max(0.2, Math.min(1, 0.92 - pt.depth / 340));
+        const alpha = Math.max(0.22, Math.min(1, 0.94 - pt.depth / 340));
         const size = Math.max(1.5, Math.min(4.2, pt.scale * 2.6));
         if (pt.idx % 7 === 0) {
-          ctx.fillStyle = `rgba(250, 204, 21, ${alpha})`;
+          ctx.fillStyle = `rgba(229, 192, 123, ${alpha})`;
         } else if (pt.idx % 5 === 0) {
-          ctx.fillStyle = `rgba(34, 211, 238, ${alpha})`;
+          ctx.fillStyle = `rgba(198, 120, 221, ${alpha})`;
+        } else if (pt.idx % 3 === 0) {
+          ctx.fillStyle = `rgba(152, 195, 121, ${alpha})`;
         } else {
-          ctx.fillStyle = `rgba(74, 222, 128, ${alpha * 0.9})`;
+          ctx.fillStyle = `rgba(97, 175, 239, ${alpha * 0.95})`;
         }
         ctx.fillRect(pt.sx - size / 2, pt.sy - size / 2, size, size);
       }
@@ -309,15 +312,17 @@ export function Scroll3DShowcase() {
         }
       >
         <BlueprintNode tag="section" order={0} waveTotal={3} className="h-full">
-          <div className="relative h-full overflow-hidden border border-[#1B3627] bg-[#060C09]">
-            {/* Top Terminal Chapter Rail */}
-            <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#1B3627] bg-[#0A130E] px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="relative h-full overflow-hidden border border-[#263040] bg-[#11161F]">
+            {/* Top IDE Tab Chapter Rail */}
+            <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#263040] bg-[#161B22] px-4 py-3 sm:px-5 sm:py-3.5">
               <div className="flex items-center gap-3 font-mono">
-                <span className="text-xs font-bold text-[#FACC15]">
+                <span className="text-xs font-bold text-[#D19A66]">
                   [{stage.code}/04]
                 </span>
-                <span className="text-xs font-medium text-[#A7F3D0]">
-                  Scroll-Driven 3D Pipeline
+                <span className="text-xs font-medium text-[#E6EDF3]">
+                  <span className="text-[#C678DD]">def</span>{' '}
+                  <span className="text-[#61AFEF]">neural_pipeline</span>
+                  <span className="text-[#8B949E]">()</span>
                 </span>
               </div>
 
@@ -336,8 +341,8 @@ export function Scroll3DShowcase() {
                       aria-pressed={active}
                       className={`min-h-[36px] touch-manipulation px-3 py-1 font-mono text-[11px] font-bold transition-colors ${
                         active
-                          ? 'bg-[#22C55E] text-[#040806]'
-                          : 'border border-[#1B3627] bg-[#08100C] text-[#6EE7B7] hover:border-[#22C55E] hover:text-[#4ADE80]'
+                          ? 'bg-[#61AFEF] text-[#0D1117]'
+                          : 'border border-[#263040] bg-[#0D1117] text-[#9CA3AF] hover:border-[#61AFEF] hover:text-[#E6EDF3]'
                       }`}
                     >
                       {s.code}
@@ -346,9 +351,9 @@ export function Scroll3DShowcase() {
                 })}
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#0C1812]">
+              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#0D1117]">
                 <div
-                  className="h-full bg-[#22C55E] transition-[width] duration-150"
+                  className="h-full bg-gradient-to-r from-[#C678DD] via-[#61AFEF] to-[#98C379] transition-[width] duration-150"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -374,34 +379,40 @@ export function Scroll3DShowcase() {
                 }}
                 className="touch-pan-y p-5 sm:p-6"
               >
-                <div className="border border-[#1B3627] bg-[#040806] p-4 font-mono">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6EE7B7]">
-                    <span>$ ./ml_pipeline --stage={stage.code}</span>
-                    <span className="text-[#22D3EE]">swipe or tap</span>
+                <div className="border border-[#263040] bg-[#0D1117] p-4 font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span>
+                      <span className="text-[#C678DD]">$</span>{' '}
+                      <span className="text-[#61AFEF]">./ml_pipeline</span>{' '}
+                      <span className="text-[#56B6C2]">--stage</span>
+                      <span className="text-[#8B949E]">=</span>
+                      <span className="text-[#D19A66]">{stage.code}</span>
+                    </span>
+                    <span className="text-[#E5C07B]">swipe or tap</span>
                   </div>
-                  <p className="mt-3 break-words text-xs font-semibold leading-relaxed text-[#4ADE80]">
-                    {LITE_STAGE_ASCII[stage.index]}
+                  <p className="mt-3 break-words text-xs font-semibold leading-relaxed text-[#E6EDF3]">
+                    <SyntaxText text={LITE_STAGE_ASCII[stage.index]} />
                   </p>
                 </div>
 
                 <div className="mt-5 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                   <div>
-                    <p className="font-mono text-xs uppercase tracking-wider text-[#22D3EE]">
-                      Stage {stage.code} · ML Architecture
+                    <p className="font-mono text-xs uppercase tracking-wider text-[#56B6C2]">
+                      Stage <span className="text-[#D19A66]">{stage.code}</span> · ML Architecture
                     </p>
-                    <h2 className="mt-1 font-mono text-2xl font-extrabold tracking-tight text-[#ECFDF5] sm:text-3xl">
+                    <h2 className="mt-1 font-mono text-2xl font-extrabold tracking-tight text-[#E6EDF3] sm:text-3xl">
                       {stage.title}
                     </h2>
-                    <p className="mt-2 font-mono text-xs leading-relaxed text-[#A7F3D0]/85">
-                      {stage.subtitle}
+                    <p className="mt-2 font-mono text-xs leading-relaxed text-[#D1D9E4]">
+                      <SyntaxText text={stage.subtitle} />
                     </p>
                   </div>
 
-                  <div className="shrink-0 border border-[#1B3627] bg-[#08100C] px-4 py-3 font-mono">
-                    <p className="text-[10px] uppercase tracking-wider text-[#6EE7B7]">
+                  <div className="shrink-0 border border-[#263040] bg-[#0D1117] px-4 py-3 font-mono">
+                    <p className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">
                       {stage.metricLabel}
                     </p>
-                    <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-[#FACC15]">
+                    <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-[#E5C07B]">
                       {stage.metricValue}
                     </p>
                   </div>
@@ -428,25 +439,25 @@ export function Scroll3DShowcase() {
                   className="h-full w-full"
                 />
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040806] via-[#040806]/90 to-transparent p-6 sm:p-8">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D1117] via-[#0D1117]/92 to-transparent p-6 sm:p-8">
                   <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div className="max-w-xl">
-                      <p className="font-mono text-xs uppercase tracking-wider text-[#22D3EE]">
-                        Stage {stage.code} · Interactive 3D Projection
+                      <p className="font-mono text-xs uppercase tracking-wider text-[#56B6C2]">
+                        Stage <span className="text-[#D19A66]">{stage.code}</span> · Interactive 3D Projection
                       </p>
-                      <h2 className="mt-1 font-mono text-3xl font-extrabold tracking-tight text-[#ECFDF5] sm:text-4xl">
+                      <h2 className="mt-1 font-mono text-3xl font-extrabold tracking-tight text-[#E6EDF3] sm:text-4xl">
                         {stage.title}
                       </h2>
-                      <p className="mt-2 font-mono text-xs leading-relaxed text-[#A7F3D0]/90 sm:text-sm">
-                        {stage.subtitle}
+                      <p className="mt-2 font-mono text-xs leading-relaxed text-[#D1D9E4] sm:text-sm">
+                        <SyntaxText text={stage.subtitle} />
                       </p>
                     </div>
 
-                    <div className="shrink-0 border border-[#1B3627] bg-[#08100C]/95 px-5 py-3 font-mono">
-                      <p className="text-[11px] uppercase tracking-wider text-[#6EE7B7]">
+                    <div className="shrink-0 border border-[#263040] bg-[#11161F]/95 px-5 py-3 font-mono">
+                      <p className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">
                         {stage.metricLabel}
                       </p>
-                      <p className="mt-0.5 text-3xl font-extrabold tabular-nums text-[#FACC15]">
+                      <p className="mt-0.5 text-3xl font-extrabold tabular-nums text-[#E5C07B]">
                         {stage.metricValue}
                       </p>
                     </div>

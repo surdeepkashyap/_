@@ -35,20 +35,20 @@ interface Spark {
 }
 
 const DRONE_COLORS = [
-  '#4ADE80',
-  '#22D3EE',
-  '#FACC15',
-  '#34D399',
-  '#A7F3D0',
-  '#22C55E',
-  '#FDE047',
-  '#4ADE80',
-  '#22D3EE',
-  '#34D399',
-  '#FACC15',
-  '#4ADE80',
-  '#22D3EE',
-  '#A7F3D0',
+  '#C678DD',
+  '#61AFEF',
+  '#98C379',
+  '#E5C07B',
+  '#56B6C2',
+  '#E06C75',
+  '#E6EDF3',
+  '#C678DD',
+  '#61AFEF',
+  '#98C379',
+  '#E5C07B',
+  '#56B6C2',
+  '#61AFEF',
+  '#E6EDF3',
 ];
 
 export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlayProps) {
@@ -140,7 +140,7 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#040806';
+      ctx.fillStyle = '#0D1117';
       ctx.beginPath();
       ctx.arc(1.5, 0, 1.5, 0, Math.PI * 2);
       ctx.fill();
@@ -160,22 +160,22 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
 
         const beamY = height * 0.84;
         const beamGrad = ctx.createLinearGradient(0, beamY - 22, 0, beamY + 22);
-        beamGrad.addColorStop(0, 'rgba(34, 197, 94, 0)');
-        beamGrad.addColorStop(0.5, 'rgba(34, 211, 238, 0.72)');
-        beamGrad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+        beamGrad.addColorStop(0, 'rgba(97, 175, 239, 0)');
+        beamGrad.addColorStop(0.5, 'rgba(198, 120, 221, 0.72)');
+        beamGrad.addColorStop(1, 'rgba(97, 175, 239, 0)');
         ctx.fillStyle = beamGrad;
         ctx.fillRect(0, beamY - 22, width, 44);
 
-        ctx.fillStyle = '#4ADE80';
+        ctx.fillStyle = '#61AFEF';
         ctx.fillRect(0, beamY - 1.5, width, 3);
 
-        ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
-        ctx.fillStyle = 'rgba(8, 16, 12, 0.94)';
+        ctx.strokeStyle = 'rgba(97, 175, 239, 0.85)';
+        ctx.fillStyle = 'rgba(17, 22, 31, 0.94)';
         ctx.lineWidth = 1.5;
         ctx.fillRect(cx - 18, cy - 18, 36, 36);
         ctx.strokeRect(cx - 18, cy - 18, 36, 36);
 
-        ctx.fillStyle = '#4ADE80';
+        ctx.fillStyle = '#C678DD';
         ctx.font = '600 11px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -273,7 +273,7 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
             targetForBeam.left + targetForBeam.width * 0.5,
             targetForBeam.top + targetForBeam.height * 0.5
           );
-          ctx.strokeStyle = idx % 4 === 0 ? 'rgba(74, 222, 128, 0.38)' : 'rgba(34, 211, 238, 0.35)';
+          ctx.strokeStyle = idx % 4 === 0 ? 'rgba(198, 120, 221, 0.36)' : 'rgba(97, 175, 239, 0.35)';
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -331,7 +331,7 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
       {bootPhase === 'booting' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[60] bg-[#040806]"
+          className="pointer-events-none fixed inset-0 z-[60] bg-[#0D1117]"
         />
       )}
       <canvas

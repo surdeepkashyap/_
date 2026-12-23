@@ -3,6 +3,7 @@ import { ArrowUpRight, RotateCcw, Terminal } from 'lucide-react';
 import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { HERO_METRICS } from '../data/portfolioData';
 import { BlueprintNode } from './BlueprintNode';
+import { SyntaxText } from './SyntaxText';
 
 interface HeroSectionProps {
   onReplayBuild: () => void;
@@ -19,23 +20,28 @@ const SPECIALTIES = [
 const HERO_SIGNALS = [
   {
     tag: 'active_focus',
+    tagColor: 'text-[#E5C07B]',
     title: 'Healthcare Sentiment NLP',
     meta: 'Sub-100ms clinical feedback triage',
     href: '#projects',
   },
   {
     tag: 'latest_shipped',
+    tagColor: 'text-[#61AFEF]',
     title: 'Model Serving Gateway',
     meta: 'Shadow canary proxy · p99 46ms',
     href: '#projects',
   },
   {
     tag: 'core_stack',
+    tagColor: 'text-[#C678DD]',
     title: 'PyTorch · Transformers · MLOps',
     meta: 'FastAPI · Docker · AWS · ChromaDB',
     href: '#stack',
   },
 ];
+
+const KPI_COLORS = ['text-[#D19A66]', 'text-[#61AFEF]', 'text-[#C678DD]', 'text-[#98C379]'];
 
 export function HeroSection({ onReplayBuild }: HeroSectionProps) {
   const { performanceTier, isTouch } = useBlueprintBuild();
@@ -106,12 +112,17 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
   return (
     <section id="about" className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-6 md:pb-20 md:pt-14">
       <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-        {/* Zone 1: Terminal Prompt Headline + Bio + Actions */}
+        {/* Zone 1: Multi-Color IDE Prompt Headline + Syntax-Highlighted Bio + Actions */}
         <div className="flex flex-col justify-between lg:col-span-6">
           <div>
             <BlueprintNode tag="span" order={0} waveTotal={14} waitForBoot>
-              <p className="mb-3 font-mono text-xs tracking-wide text-[#4ADE80]">
-                $ whoami --role &quot;AI/ML Engineer · Deep Learning &amp; Production Systems&quot;
+              <p className="mb-3 font-mono text-xs tracking-wide">
+                <span className="text-[#C678DD]">$</span>{' '}
+                <span className="text-[#61AFEF]">whoami</span>{' '}
+                <span className="text-[#56B6C2]">--role</span>{' '}
+                <span className="text-[#98C379]">
+                  &quot;AI/ML Engineer · Deep Learning &amp; Production Systems&quot;
+                </span>
               </p>
             </BlueprintNode>
 
@@ -124,14 +135,16 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
                 >
                   AI/ML ENGINEER
                 </p>
-                <h1 className="mt-2 font-mono text-[clamp(1.85rem,5vw,3.35rem)] font-extrabold leading-[1.02] tracking-tight text-[#ECFDF5]">
-                  <span className="mr-2 text-lg font-medium text-[#6EE7B7] sm:mr-3 sm:text-2xl">
-                    &gt; Hello, I&apos;m
+                <h1 className="mt-2 font-mono text-[clamp(1.85rem,5vw,3.35rem)] font-extrabold leading-[1.02] tracking-tight text-[#E6EDF3]">
+                  <span className="mr-2 text-lg font-medium sm:mr-3 sm:text-2xl">
+                    <span className="text-[#C678DD]">const</span>{' '}
+                    <span className="text-[#E06C75]">dev</span>{' '}
+                    <span className="text-[#56B6C2]">=</span>
                   </span>
-                  <span className="text-[#4ADE80]">SURDEEP</span>
-                  <span className="text-[#FACC15]">.</span>
+                  <span className="text-[#98C379]">&quot;SURDEEP&quot;</span>
+                  <span className="text-[#E5C07B]">;</span>
                   <span
-                    className="terminal-cursor ml-1.5 inline-block h-[0.85em] w-2.5 translate-y-[0.12em] bg-[#4ADE80]"
+                    className="terminal-cursor ml-1.5 inline-block h-[0.85em] w-2.5 translate-y-[0.12em] bg-[#61AFEF]"
                     aria-hidden="true"
                   />
                 </h1>
@@ -139,17 +152,19 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
             </BlueprintNode>
 
             <BlueprintNode tag="div" order={2} waveTotal={14} waitForBoot>
-              <div className="mb-4 flex items-center gap-2 font-mono text-xs text-[#22D3EE]">
-                <Terminal className="h-3.5 w-3.5 shrink-0 text-[#4ADE80]" />
-                <span>active_focus=&quot;{SPECIALTIES[specialtyIndex]}&quot;</span>
+              <div className="mb-4 flex items-center gap-2 font-mono text-xs">
+                <Terminal className="h-3.5 w-3.5 shrink-0 text-[#C678DD]" />
+                <span>
+                  <span className="text-[#E06C75]">active_focus</span>
+                  <span className="text-[#56B6C2]">=</span>
+                  <span className="text-[#98C379]">&quot;{SPECIALTIES[specialtyIndex]}&quot;</span>
+                </span>
               </div>
             </BlueprintNode>
 
             <BlueprintNode tag="p" order={3} waveTotal={14} waitForBoot>
-              <p className="max-w-lg font-mono text-xs leading-relaxed text-[#A7F3D0]/90 sm:text-sm">
-                I design and deploy machine learning models that solve real-world problems. From
-                raw data pipelines to low-latency inference APIs, I turn complexity into reliable
-                production clarity.
+              <p className="max-w-lg font-mono text-xs leading-relaxed text-[#D1D9E4] sm:text-sm">
+                <SyntaxText text="I design and deploy machine learning models that solve real-world problems. From raw data pipelines to low-latency inference APIs, I turn complexity into reliable production clarity." />
               </p>
             </BlueprintNode>
           </div>
@@ -158,7 +173,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
             <BlueprintNode tag="button" order={4} waveTotal={14} waitForBoot flashYellow>
               <a
                 href="#projects"
-                className="inline-flex min-h-[44px] touch-manipulation shrink-0 items-center gap-2 whitespace-nowrap bg-[#22C55E] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#040806] transition-colors hover:bg-[#4ADE80]"
+                className="inline-flex min-h-[44px] touch-manipulation shrink-0 items-center gap-2 whitespace-nowrap bg-[#61AFEF] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#0D1117] transition-colors hover:bg-[#79C0FF]"
               >
                 $ ./view_work
                 <ArrowUpRight className="h-4 w-4" />
@@ -168,9 +183,9 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
             <BlueprintNode tag="a" order={5} waveTotal={14} waitForBoot>
               <a
                 href="#contact"
-                className="inline-flex min-h-[44px] touch-manipulation shrink-0 items-center whitespace-nowrap border border-[#1B3627] bg-[#08100C] px-5 py-2.5 font-mono text-xs font-semibold text-[#D1FAE5] transition-colors hover:border-[#22C55E] hover:text-[#4ADE80]"
+                className="inline-flex min-h-[44px] touch-manipulation shrink-0 items-center whitespace-nowrap border border-[#263040] bg-[#11161F] px-5 py-2.5 font-mono text-xs font-semibold text-[#E6EDF3] transition-colors hover:border-[#98C379] hover:text-[#98C379]"
               >
-                $ ./get_in_touch
+                <span className="mr-1.5 text-[#C678DD]">$</span> ./get_in_touch
               </a>
             </BlueprintNode>
 
@@ -179,7 +194,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
                 <button
                   type="button"
                   onClick={onReplayBuild}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border border-[#1B3627] bg-[#08100C] px-4 py-2.5 font-mono text-xs font-medium text-[#6EE7B7] transition-colors hover:border-[#22D3EE] hover:text-[#22D3EE]"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border border-[#263040] bg-[#11161F] px-4 py-2.5 font-mono text-xs font-medium text-[#E5C07B] transition-colors hover:border-[#E5C07B] hover:text-[#F0D194]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   replay_build
@@ -195,7 +210,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
           className="flex flex-col items-center justify-center py-2 lg:col-span-3"
         >
           <BlueprintNode tag="img" shape="circle" order={7} waveTotal={14} waitForBoot>
-            <div className="relative h-44 w-44 overflow-hidden rounded-full border-2 border-[#22C55E]/85 bg-[#08100C] shadow-[0_0_32px_rgba(34,197,94,0.14)] sm:h-52 sm:w-52">
+            <div className="relative h-44 w-44 overflow-hidden rounded-full border-2 border-[#61AFEF]/85 bg-[#11161F] shadow-[0_0_32px_rgba(97,175,239,0.16)] sm:h-52 sm:w-52">
               {!photoError ? (
                 <img
                   src={`${import.meta.env.BASE_URL}photo.jpg`}
@@ -205,7 +220,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center font-mono text-3xl font-bold text-[#4ADE80]">
+                <div className="flex h-full w-full items-center justify-center font-mono text-3xl font-bold text-[#61AFEF]">
                   SP
                 </div>
               )}
@@ -214,27 +229,31 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
 
           <BlueprintNode tag="span" order={8} waveTotal={14} waitForBoot className="mt-4">
             <div className="text-center font-mono">
-              <p className="text-base font-bold tracking-wide text-[#ECFDF5] sm:text-lg">
+              <p className="text-base font-bold tracking-wide text-[#E6EDF3] sm:text-lg">
                 SURDEEP KASHYAP PANDA
               </p>
-              <p className="text-xs text-[#4ADE80]">@surdeepkashyap</p>
+              <p className="text-xs text-[#98C379]">@surdeepkashyap</p>
             </div>
           </BlueprintNode>
         </div>
 
-        {/* Zone 3: Terminal Console Card */}
+        {/* Zone 3: IDE Output Console Card */}
         <div
           onMouseMove={handleCardMouseMove}
           onMouseLeave={handleCardMouseLeave}
           style={{ transform: cardParallax }}
-          className="flex flex-col justify-between border border-[#1B3627] bg-[#08100C] transition-[transform,border-color] duration-150 ease-out hover:border-[#22C55E] lg:col-span-3"
+          className="flex flex-col justify-between border border-[#263040] bg-[#11161F] transition-[transform,border-color] duration-150 ease-out hover:border-[#61AFEF] lg:col-span-3"
         >
-          <div className="flex items-center justify-between border-b border-[#1B3627] bg-[#0C1812] px-4 py-2 font-mono text-[10px] text-[#6EE7B7]">
-            <span>tty0 · overview.log</span>
-            <span className="text-[#4ADE80]">[utf-8]</span>
+          <div className="flex items-center justify-between border-b border-[#263040] bg-[#161B22] px-4 py-2 font-mono text-[10px]">
+            <span>
+              <span className="text-[#C678DD]">tty0</span>
+              <span className="text-[#8B949E]"> · </span>
+              <span className="text-[#61AFEF]">overview.log</span>
+            </span>
+            <span className="text-[#98C379]">[utf-8]</span>
           </div>
 
-          <div className="divide-y divide-[#1B3627] p-5">
+          <div className="divide-y divide-[#263040] p-5">
             {HERO_SIGNALS.map((signal, idx) => (
               <BlueprintNode
                 key={signal.title}
@@ -249,28 +268,30 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
                   className="group block touch-manipulation py-3 first:pt-0 last:pb-3 transition-colors"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#FACC15]">
+                    <span className={`font-mono text-[10px] uppercase tracking-wider ${signal.tagColor}`}>
                       ${signal.tag}
                     </span>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-[#1B3627] transition-colors group-hover:text-[#4ADE80]" />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#8B949E] transition-colors group-hover:text-[#61AFEF]" />
                   </div>
-                  <p className="mt-0.5 font-mono text-xs font-bold text-[#ECFDF5] group-hover:text-[#4ADE80] sm:text-sm">
+                  <p className="mt-0.5 font-mono text-xs font-bold text-[#E6EDF3] group-hover:text-[#61AFEF] sm:text-sm">
                     {signal.title}
                   </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-[#6EE7B7]/80">{signal.meta}</p>
+                  <p className="mt-0.5 font-mono text-[11px] text-[#9CA3AF]">
+                    <SyntaxText text={signal.meta} />
+                  </p>
                 </a>
               </BlueprintNode>
             ))}
           </div>
 
           <BlueprintNode tag="div" order={12} waveTotal={14} waitForBoot>
-            <div className="flex items-center justify-between border-t border-[#1B3627] bg-[#0C1812]/60 px-5 py-3">
+            <div className="flex items-center justify-between border-t border-[#263040] bg-[#161B22]/75 px-5 py-3">
               <a
                 href="https://github.com/surdeepkashyap"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Surdeep Kashyap on GitHub"
-                className="inline-flex min-h-[36px] touch-manipulation items-center gap-1 font-mono text-xs font-medium text-[#A7F3D0] transition-colors hover:text-[#4ADE80]"
+                className="inline-flex min-h-[36px] touch-manipulation items-center gap-1 font-mono text-xs font-medium text-[#E5C07B] transition-colors hover:text-[#61AFEF]"
               >
                 GitHub
                 <ArrowUpRight className="h-3 w-3" />
@@ -280,7 +301,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Surdeep Kashyap on LinkedIn"
-                className="inline-flex min-h-[36px] touch-manipulation items-center gap-1 font-mono text-xs font-medium text-[#A7F3D0] transition-colors hover:text-[#4ADE80]"
+                className="inline-flex min-h-[36px] touch-manipulation items-center gap-1 font-mono text-xs font-medium text-[#61AFEF] transition-colors hover:text-[#98C379]"
               >
                 LinkedIn
                 <ArrowUpRight className="h-3 w-3" />
@@ -290,7 +311,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Surdeep Kashyap on X"
-                className="inline-flex min-h-[36px] touch-manipulation items-center gap-1 font-mono text-xs font-medium text-[#A7F3D0] transition-colors hover:text-[#4ADE80]"
+                className="inline-flex min-h-[36px] touch-manipulation items-center gap-1 font-mono text-xs font-medium text-[#C678DD] transition-colors hover:text-[#61AFEF]"
               >
                 X
                 <ArrowUpRight className="h-3 w-3" />
@@ -300,8 +321,8 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
         </div>
       </div>
 
-      {/* Full-width 4-Column Terminal KPI Strip */}
-      <div className="mt-10 grid grid-cols-2 border-y border-[#1B3627] bg-[#08100C]/60 md:mt-12 md:grid-cols-4">
+      {/* Full-width 4-Column Syntax-Colored KPI Strip */}
+      <div className="mt-10 grid grid-cols-2 border-y border-[#263040] bg-[#11161F]/70 md:mt-12 md:grid-cols-4">
         {HERO_METRICS.map((metric, idx) => (
           <BlueprintNode
             key={metric.label}
@@ -309,16 +330,16 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
             order={10 + idx}
             waveTotal={14}
             waitForBoot
-            className={`${idx > 0 ? 'md:border-l md:border-[#1B3627] md:pl-6' : ''} ${
-              idx % 2 === 1 ? 'border-l border-[#1B3627] pl-4 sm:pl-6' : 'px-4 sm:px-0 sm:pr-4'
-            } ${idx === 0 ? 'md:pl-6' : ''} ${idx >= 2 ? 'border-t border-[#1B3627] md:border-t-0' : ''}`}
+            className={`${idx > 0 ? 'md:border-l md:border-[#263040] md:pl-6' : ''} ${
+              idx % 2 === 1 ? 'border-l border-[#263040] pl-4 sm:pl-6' : 'px-4 sm:px-0 sm:pr-4'
+            } ${idx === 0 ? 'md:pl-6' : ''} ${idx >= 2 ? 'border-t border-[#263040] md:border-t-0' : ''}`}
           >
             <div className="py-5 sm:py-6">
-              <p className="font-mono text-3xl font-extrabold tabular-nums text-[#4ADE80] sm:text-4xl">
+              <p className={`font-mono text-3xl font-extrabold tabular-nums sm:text-4xl ${KPI_COLORS[idx % KPI_COLORS.length]}`}>
                 {metric.value}
               </p>
-              <p className="mt-1 font-mono text-[11px] leading-snug text-[#A7F3D0]/80 sm:text-xs">
-                {metric.label}
+              <p className="mt-1 font-mono text-[11px] leading-snug text-[#B8C3D1] sm:text-xs">
+                <SyntaxText text={metric.label} />
               </p>
             </div>
           </BlueprintNode>

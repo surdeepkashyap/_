@@ -20,6 +20,9 @@ const BOTTOM_ITEMS = [
   'Docker & AWS',
 ];
 
+const TOP_COLORS = ['text-[#61AFEF]', 'text-[#C678DD]', 'text-[#98C379]', 'text-[#E5C07B]'];
+const BOTTOM_COLORS = ['text-[#E5C07B]', 'text-[#56B6C2]', 'text-[#98C379]', 'text-[#D19A66]'];
+
 export function Scroll3DRibbon() {
   const { performanceTier } = useBlueprintBuild();
   const disableScrollTransform = performanceTier === 'lite';
@@ -64,7 +67,7 @@ export function Scroll3DRibbon() {
     <div
       ref={ref}
       aria-hidden="true"
-      className="relative overflow-hidden border-y border-[#1B3627] bg-[#060C09] py-5 sm:py-6"
+      className="relative overflow-hidden border-y border-[#263040] bg-[#11161F] py-5 sm:py-6"
     >
       <div
         style={{
@@ -77,9 +80,11 @@ export function Scroll3DRibbon() {
         {[...TOP_ITEMS, ...TOP_ITEMS].map((item, idx) => (
           <span
             key={`${item}-${idx}`}
-            className="mx-4 font-mono text-lg font-bold tracking-wider text-[#6EE7B7]/65 sm:mx-5 sm:text-2xl"
+            className={`mx-4 font-mono text-lg font-bold tracking-wider sm:mx-5 sm:text-2xl ${
+              TOP_COLORS[idx % TOP_COLORS.length]
+            }`}
           >
-            {item.toUpperCase()} <span className="ml-4 text-[#FACC15] sm:ml-5">::</span>
+            {item.toUpperCase()} <span className="ml-4 text-[#56B6C2] sm:ml-5">::</span>
           </span>
         ))}
       </div>
@@ -95,9 +100,11 @@ export function Scroll3DRibbon() {
         {[...BOTTOM_ITEMS, ...BOTTOM_ITEMS].map((item, idx) => (
           <span
             key={`${item}-${idx}`}
-            className="mx-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#4ADE80]/80 sm:mx-5 sm:text-xs"
+            className={`mx-4 font-mono text-[11px] uppercase tracking-[0.2em] sm:mx-5 sm:text-xs ${
+              BOTTOM_COLORS[idx % BOTTOM_COLORS.length]
+            }`}
           >
-            {item} <span className="ml-4 text-[#22D3EE] sm:ml-5">|</span>
+            {item} <span className="ml-4 text-[#8B949E] sm:ml-5">|</span>
           </span>
         ))}
       </div>

@@ -10,7 +10,7 @@ interface StarNode {
 }
 
 const STAR_COUNT = 75;
-const STAR_COLORS = ['#4ADE80', '#22D3EE', '#FACC15'];
+const STAR_COLORS = ['#61AFEF', '#C678DD', '#98C379', '#E5C07B'];
 
 export function SpatialDepthBackdrop() {
   const { performanceTier } = useBlueprintBuild();
@@ -54,8 +54,8 @@ export function SpatialDepthBackdrop() {
       const cx = width / 2;
       const cy = height / 2;
 
-      // Subtle 3D phosphor-green horizon depth lines
-      ctx.strokeStyle = 'rgba(34, 197, 94, 0.08)';
+      // Subtle 3D IDE floor depth lines
+      ctx.strokeStyle = 'rgba(97, 175, 239, 0.08)';
       ctx.lineWidth = 1;
       for (let gx = -600; gx <= 600; gx += 200) {
         const p1 = project3DPoint(gx, 320, -100, rotX, rotY, 520, cx, cy);

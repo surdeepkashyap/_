@@ -166,16 +166,16 @@ export function BlueprintNode({
             isCircle ? 'rounded-full' : ''
           } ${
             phase === 'drawing'
-              ? 'blueprint-drag-rect border border-[#22D3EE] bg-[#22D3EE]/[0.07] shadow-[0_0_16px_rgba(34,211,238,0.22)]'
-              : 'h-[calc(100%+4px)] w-[calc(100%+4px)] border border-[#22D3EE]/50 bg-transparent opacity-0 transition-opacity duration-200'
+              ? 'blueprint-drag-rect border border-[#61AFEF] bg-[#61AFEF]/[0.08] shadow-[0_0_16px_rgba(97,175,239,0.22)]'
+              : 'h-[calc(100%+4px)] w-[calc(100%+4px)] border border-[#61AFEF]/50 bg-transparent opacity-0 transition-opacity duration-200'
           }`}
         >
           {/* Top-left HTML Tag Tab */}
           <span
             className={`absolute left-0 top-0 -translate-y-full px-1 py-[1px] font-mono text-[9px] font-semibold leading-none tracking-tight ${
               phase === 'drawing'
-                ? 'bg-[#22D3EE] text-[#040806]'
-                : 'bg-[#4ADE80] text-[#040806]'
+                ? 'bg-[#61AFEF] text-[#0D1117]'
+                : 'bg-[#C678DD] text-[#0D1117]'
             }`}
           >
             &lt;{tag}&gt;
@@ -184,20 +184,20 @@ export function BlueprintNode({
           {/* Corner Handles + Moving Bottom-Right Drag Cursor Dot */}
           {!isCircle && (
             <>
-              <span className="absolute -left-[2px] -top-[2px] h-1.5 w-1.5 bg-[#22D3EE]" />
-              <span className="absolute -right-[2px] -top-[2px] h-1.5 w-1.5 bg-[#22D3EE]" />
-              <span className="absolute -bottom-[2px] -left-[2px] h-1.5 w-1.5 bg-[#22D3EE]" />
-              <span className="absolute -bottom-[3px] -right-[3px] h-2.5 w-2.5 border border-[#040806] bg-[#FACC15] shadow-[0_0_8px_#FACC15]" />
+              <span className="absolute -left-[2px] -top-[2px] h-1.5 w-1.5 bg-[#61AFEF]" />
+              <span className="absolute -right-[2px] -top-[2px] h-1.5 w-1.5 bg-[#61AFEF]" />
+              <span className="absolute -bottom-[2px] -left-[2px] h-1.5 w-1.5 bg-[#61AFEF]" />
+              <span className="absolute -bottom-[3px] -right-[3px] h-2.5 w-2.5 border border-[#0D1117] bg-[#E5C07B] shadow-[0_0_8px_#E5C07B]" />
             </>
           )}
         </div>
       )}
 
-      {/* Brief Terminal Phosphor Construction Flash */}
+      {/* Brief Syntax Highlight Flash */}
       {yellowPulse && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 z-20 border border-[#4ADE80] bg-[#4ADE80]/20 ${
+          className={`pointer-events-none absolute inset-0 z-20 border border-[#C678DD] bg-[#C678DD]/20 ${
             isCircle ? 'rounded-full' : ''
           }`}
         />

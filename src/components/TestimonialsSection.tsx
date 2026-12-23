@@ -1,6 +1,9 @@
 import { TESTIMONIALS } from '../data/portfolioData';
 import { BlueprintNode } from './BlueprintNode';
 import { ParallaxTiltCard } from './ParallaxTiltCard';
+import { SyntaxText } from './SyntaxText';
+
+const BADGE_COLORS = ['bg-[#61AFEF]', 'bg-[#C678DD]', 'bg-[#98C379]'];
 
 export function TestimonialsSection() {
   return (
@@ -8,15 +11,19 @@ export function TestimonialsSection() {
       <div className="mb-8">
         <BlueprintNode tag="h2" order={0} waveTotal={5}>
           <div>
-            <p className="font-mono text-xs text-[#4ADE80]">$ cat ./peer_reviews.log</p>
-            <h2 className="mt-2 font-mono text-3xl font-extrabold tracking-tight text-[#ECFDF5] sm:text-4xl">
+            <p className="font-mono text-xs">
+              <span className="text-[#C678DD]">$</span>{' '}
+              <span className="text-[#61AFEF]">cat</span>{' '}
+              <span className="text-[#98C379]">./peer_reviews.log</span>
+            </p>
+            <h2 className="mt-2 font-mono text-3xl font-extrabold tracking-tight text-[#E6EDF3] sm:text-4xl">
               WHAT COLLEAGUES SAY
             </h2>
           </div>
         </BlueprintNode>
         <BlueprintNode tag="p" order={1} waveTotal={5} className="mt-2">
-          <p className="font-mono text-xs text-[#6EE7B7]/85 sm:text-sm">
-            Feedback from engineering leads and product partners across shipped engagements.
+          <p className="font-mono text-xs text-[#B8C3D1] sm:text-sm">
+            <SyntaxText text="Feedback from engineering leads and product partners across shipped engagements." />
           </p>
         </BlueprintNode>
       </div>
@@ -31,18 +38,26 @@ export function TestimonialsSection() {
               flashYellow
               className="flex w-full"
             >
-              <figure className="flex w-full flex-col justify-between border border-[#1B3627] bg-[#08100C] p-6 transition-colors hover:border-[#22C55E]">
-                <blockquote className="font-mono text-xs leading-relaxed text-[#D1FAE5] sm:text-sm">
-                  &ldquo;{item.quote}&rdquo;
+              <figure className="flex w-full flex-col justify-between border border-[#263040] bg-[#11161F] p-6 transition-colors hover:border-[#61AFEF]">
+                <blockquote className="font-mono text-xs leading-relaxed text-[#D1D9E4] sm:text-sm">
+                  <span className="text-[#8B949E]">&ldquo;</span>
+                  <SyntaxText text={item.quote} />
+                  <span className="text-[#8B949E]">&rdquo;</span>
                 </blockquote>
-                <figcaption className="mt-6 flex items-center gap-3 border-t border-[#1B3627] pt-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#22C55E] font-mono text-sm font-bold text-[#040806]">
+                <figcaption className="mt-6 flex items-center gap-3 border-t border-[#263040] pt-4">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center font-mono text-sm font-bold text-[#0D1117] ${
+                      BADGE_COLORS[idx % BADGE_COLORS.length]
+                    }`}
+                  >
                     {item.initials}
                   </div>
                   <div>
-                    <p className="font-mono text-sm font-semibold text-[#ECFDF5]">{item.name}</p>
-                    <p className="font-mono text-[11px] text-[#6EE7B7]/85">
-                      {item.role} · {item.organization}
+                    <p className="font-mono text-sm font-semibold text-[#E6EDF3]">{item.name}</p>
+                    <p className="font-mono text-[11px]">
+                      <span className="text-[#E5C07B]">{item.role}</span>
+                      <span className="text-[#8B949E]"> · </span>
+                      <span className="text-[#56B6C2]">{item.organization}</span>
                     </p>
                   </div>
                 </figcaption>

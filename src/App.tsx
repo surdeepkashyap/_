@@ -51,7 +51,7 @@ export function App() {
       onBuildComplete={handleBuildComplete}
     >
       <div
-        className="relative min-h-screen text-[#D1FAE5]"
+        className="relative min-h-screen text-[#E6EDF3]"
         data-build-state={introComplete ? 'built' : 'building'}
       >
         <SpatialDepthBackdrop />
@@ -87,14 +87,14 @@ export function App() {
           <ParticleFinaleSection />
         </main>
 
-        <footer className="relative z-10 border-t border-[#1B3627] bg-[#040806] py-8">
-          <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 font-mono text-xs text-[#6EE7B7]/75 sm:flex-row sm:px-6">
+        <footer className="relative z-10 border-t border-[#263040] bg-[#0D1117] py-8">
+          <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 font-mono text-xs text-[#9CA3AF] sm:flex-row sm:px-6">
             <p>&copy; {new Date().getFullYear()} Surdeep Kashyap Panda. All rights reserved.</p>
             <a
               href="#about"
-              className="inline-flex min-h-[36px] touch-manipulation items-center font-mono text-[#4ADE80] transition-colors hover:text-[#FACC15]"
+              className="inline-flex min-h-[36px] touch-manipulation items-center gap-1 font-mono text-[#61AFEF] transition-colors hover:text-[#98C379]"
             >
-              $ cd ~/top
+              <span className="text-[#C678DD]">$</span> cd ~/top
             </a>
           </div>
         </footer>
