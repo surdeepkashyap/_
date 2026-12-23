@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { BlueprintNode } from './BlueprintNode';
 
 const NAV_ITEMS = [
@@ -11,6 +12,7 @@ const NAV_ITEMS = [
 ];
 
 export function Navbar() {
+  const { instant, bootPhase } = useBlueprintBuild();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pageProgress, setPageProgress] = useState(0);
 
@@ -28,8 +30,14 @@ export function Navbar() {
     };
   }, []);
 
+  const hiddenForBoot = !instant && bootPhase === 'booting';
+
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-800/80 bg-[#050505]/90 backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-50 border-b border-zinc-800/80 bg-[#050505]/90 backdrop-blur-md transition-opacity duration-200 ${
+        hiddenForBoot ? 'pointer-events-none opacity-0' : 'opacity-100'
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <BlueprintNode tag="a" order={0} waveTotal={7} waitForBoot>

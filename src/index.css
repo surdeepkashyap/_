@@ -51,14 +51,32 @@
 }
 
 .blueprint-scanline {
-  animation: scanline-sweep 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: scanline-sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes rect-drag-open {
+  0% {
+    width: 8%;
+    height: 10%;
+    opacity: 0.95;
+  }
+  100% {
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    opacity: 1;
+  }
+}
+
+.blueprint-drag-rect {
+  animation: rect-drag-open 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .blueprint-scanline {
+  .blueprint-scanline,
+  .blueprint-drag-rect {
     animation: none;
     opacity: 0;
   }

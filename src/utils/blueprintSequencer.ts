@@ -9,11 +9,11 @@ export interface TargetPoint {
 export function computeStaggerDelay(
   orderIndex: number,
   totalInWave: number,
-  maxWaveSpanMs = 780
+  maxWaveSpanMs = 460
 ): number {
   if (orderIndex <= 0 || totalInWave <= 1) return 0;
   const clampedTotal = Math.max(2, totalInWave);
-  const step = Math.min(62, maxWaveSpanMs / (clampedTotal - 1));
+  const step = Math.min(48, maxWaveSpanMs / (clampedTotal - 1));
   return Math.round(orderIndex * step);
 }
 

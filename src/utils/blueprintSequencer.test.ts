@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { computeStaggerDelay, pickDroneTarget } from './blueprintSequencer';
 
 test('computeStaggerDelay spreads wave delays cleanly within maxWaveSpanMs', () => {
-  assert.equal(computeStaggerDelay(0, 10, 780), 0);
-  assert.equal(computeStaggerDelay(9, 10, 780), 558);
-  const largeLast = computeStaggerDelay(35, 36, 780);
-  assert.ok(largeLast <= 785 && largeLast >= 740);
+  assert.equal(computeStaggerDelay(0, 10, 460), 0);
+  assert.equal(computeStaggerDelay(9, 10, 460), 432);
+  const largeLast = computeStaggerDelay(35, 36, 460);
+  assert.ok(largeLast <= 465 && largeLast >= 440);
 });
 
 test('pickDroneTarget distributes drones cleanly across active targets', () => {

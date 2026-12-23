@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { computeStaggerDelay } from '../utils/blueprintSequencer';
 
-type NodePhase = 'wireframe' | 'welding' | 'built';
+type NodePhase = 'idle' | 'drawing' | 'revealing' | 'built';
 
 interface BlueprintNodeProps {
   tag: string;
@@ -28,7 +28,7 @@ export function BlueprintNode({
   const { buildKey, instant, bootPhase, registerTarget, unregisterTarget } = useBlueprintBuild();
   const nodeId = useId();
   const ref = useRef<HTMLDivElement | null>(null);
-  const [phase, setPhase] = useState<NodePhase>(instant ? 'built' : 'wireframe');
+  const [phase, setPhase] = useState<NodePhase>(instant ? 'built' : 'idle');
   const [yellowPulse, setYellowPulse] = useState(false);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function BlueprintNode({
       return;
     }
 
-    setPhase('wireframe');
+    setPhase('idle');
     setYellowPulse(false);
     const el = ref.current;
     if (!el) return;
@@ -50,13 +50,14 @@ export function BlueprintNode({
 
     let triggered = false;
     let startTimer: number | undefined;
+    let revealTimer: number | undefined;
     let finishTimer: number | undefined;
     let flashTimer: number | undefined;
 
-    const triggerWeld = () => {
+    const triggerDraw = () => {
       if (triggered) return;
       triggered = true;
-      const delay = computeStaggerDelay(order, waveTotal, 760);
+      const delay = computeStaggerDelay(order, waveTotal, 460);
 
       startTimer = window.setTimeout(() => {
         const rect = el.getBoundingClientRect();
@@ -67,45 +68,67 @@ export function BlueprintNode({
           width: rect.width,
           height: rect.height,
         });
-        setPhase('welding');
+        // Step 1: Drag-draw the cyan rectangle from top-left to bottom-right
+        setPhase('drawing');
 
-        finishTimer = window.setTimeout(() => {
-          unregisterTarget(nodeId);
-          setPhase('built');
+        // Step 2: Reveal real content while cyan wireframe dissolves away
+        revealTimer = window.setTimeout(() => {
+          setPhase('revealing');
           if (flashYellow) {
             setYellowPulse(true);
-            flashTimer = window.setTimeout(() => setYellowPulse(false), 260);
+            flashTimer = window.setTimeout(() => setYellowPulse(false), 220);
           }
+
+          // Step 3: Unmount wireframe completely so no static blue boxes ever remain
+          finishTimer = window.setTimeout(() => {
+            unregisterTarget(nodeId);
+            setPhase('built');
+          }, 240);
         }, 280);
       }, delay);
+    };
+
+    const checkVisible = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight + 40 && rect.bottom > -40) {
+        triggerDraw();
+        return true;
+      }
+      return false;
     };
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            triggerWeld();
+            triggerDraw();
             observer.disconnect();
             break;
           }
         }
       },
-      { threshold: 0.04, rootMargin: '60px 0px' }
+      { threshold: 0.02, rootMargin: '40px 0px' }
     );
 
     observer.observe(el);
 
-    // Immediate check in case already in viewport on boot completion or direct hash scroll
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight + 60 && rect.bottom > -60) {
-      triggerWeld();
+    if (checkVisible()) {
       observer.disconnect();
     }
 
+    const onScroll = () => {
+      if (!triggered && checkVisible()) {
+        observer.disconnect();
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
     return () => {
       observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
       unregisterTarget(nodeId);
       if (startTimer) window.clearTimeout(startTimer);
+      if (revealTimer) window.clearTimeout(revealTimer);
       if (finishTimer) window.clearTimeout(finishTimer);
       if (flashTimer) window.clearTimeout(flashTimer);
     };
@@ -122,68 +145,59 @@ export function BlueprintNode({
     unregisterTarget,
   ]);
 
-  const showWireframe = phase !== 'built';
+  const showWireframe = phase === 'drawing' || phase === 'revealing';
   const isCircle = shape === 'circle';
 
   return (
     <div ref={ref} className={`relative ${className}`}>
-      {/* Wireframe Blueprint Overlay */}
+      {/* Corner-to-corner Paint/Figma-style rectangle draw overlay */}
       {showWireframe && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute -inset-[2px] z-20 transition-all duration-200 ${
+          className={`pointer-events-none absolute -left-[2px] -top-[2px] z-20 ${
             isCircle ? 'rounded-full' : ''
           } ${
-            phase === 'welding'
-              ? 'border border-[#38BDF8] bg-[#38BDF8]/[0.11] shadow-[0_0_14px_rgba(56,189,248,0.28)]'
-              : 'border border-[#38BDF8]/65 bg-[#38BDF8]/[0.035]'
+            phase === 'drawing'
+              ? 'blueprint-drag-rect border border-[#38BDF8] bg-[#38BDF8]/[0.07] shadow-[0_0_16px_rgba(56,189,248,0.22)]'
+              : 'h-[calc(100%+4px)] w-[calc(100%+4px)] border border-[#38BDF8]/50 bg-transparent opacity-0 transition-opacity duration-200'
           }`}
         >
-          {/* HTML Tag Label Pill matching video */}
+          {/* Top-left HTML Tag Tab */}
           <span
             className={`absolute left-0 top-0 -translate-y-full px-1 py-[1px] font-mono text-[9px] font-semibold leading-none tracking-tight ${
-              phase === 'welding'
-                ? 'bg-[#F2B705] text-black'
-                : 'bg-[#38BDF8] text-[#050505]'
+              phase === 'drawing'
+                ? 'bg-[#38BDF8] text-[#050505]'
+                : 'bg-[#F2B705] text-black'
             }`}
           >
             {tag}
           </span>
 
-          {/* Crisp Corner Handles */}
+          {/* Corner Handles + Moving Bottom-Right Drag Cursor Dot */}
           {!isCircle && (
             <>
               <span className="absolute -left-[2px] -top-[2px] h-1.5 w-1.5 bg-[#38BDF8]" />
               <span className="absolute -right-[2px] -top-[2px] h-1.5 w-1.5 bg-[#38BDF8]" />
               <span className="absolute -bottom-[2px] -left-[2px] h-1.5 w-1.5 bg-[#38BDF8]" />
-              <span className="absolute -bottom-[2px] -right-[2px] h-1.5 w-1.5 bg-[#38BDF8]" />
+              <span className="absolute -bottom-[3px] -right-[3px] h-2.5 w-2.5 border border-[#050505] bg-[#F2B705] shadow-[0_0_8px_#F2B705]" />
             </>
-          )}
-
-          {/* Laser weld sweep on active construction */}
-          {phase === 'welding' && (
-            <div className="blueprint-scanline absolute inset-x-0 top-0 h-[2px] bg-[#F2B705] shadow-[0_0_10px_#F2B705]" />
           )}
         </div>
       )}
 
-      {/* Brief Yellow Construction Flash (like tech stack badges at 00:21 in video) */}
+      {/* Brief Yellow Construction Highlight Flash */}
       {yellowPulse && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 z-20 border border-[#F2B705] bg-[#F2B705]/25 ${
+          className={`pointer-events-none absolute inset-0 z-20 border border-[#F2B705] bg-[#F2B705]/20 ${
             isCircle ? 'rounded-full' : ''
           }`}
         />
       )}
 
       <div
-        className={`h-full w-full transition-all duration-300 ${
-          phase === 'wireframe'
-            ? 'opacity-0 translate-y-1'
-            : phase === 'welding'
-              ? 'opacity-85 translate-y-0'
-              : 'opacity-100 translate-y-0'
+        className={`h-full w-full transition-opacity duration-200 ${
+          phase === 'idle' || phase === 'drawing' ? 'opacity-0' : 'opacity-100'
         }`}
       >
         {children}

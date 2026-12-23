@@ -333,14 +333,16 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
       {!instant && bootPhase === 'booting' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-30 bg-[#050505]/95"
+          className="pointer-events-none fixed inset-0 z-[60] bg-[#050505]"
         />
       )}
       <canvas
         ref={canvasRef}
         data-testid="builder-drones-canvas"
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-40"
+        className={`pointer-events-none fixed inset-0 ${
+          !instant && bootPhase === 'booting' ? 'z-[70]' : 'z-40'
+        }`}
       />
     </>
   );
