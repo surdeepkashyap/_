@@ -168,7 +168,7 @@ export function HeroSection({
               <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-[#F2B705]/80 bg-zinc-900">
                 {!photoError ? (
                   <img
-                    src="/photo.jpg"
+                    src={`${import.meta.env.BASE_URL}photo.jpg`}
                     alt="Portrait of Surdeep Kashyap Panda"
                     referrerPolicy="no-referrer"
                     onError={() => setPhotoError(true)}
