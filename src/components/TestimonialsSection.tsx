@@ -1,42 +1,32 @@
 import { TESTIMONIALS } from '../data/portfolioData';
-import { BlueprintBlock } from './BlueprintBlock';
-import type { BlueprintTargetRect } from './BuilderDronesOverlay';
+import { BlueprintNode } from './BlueprintNode';
 import { ParallaxTiltCard } from './ParallaxTiltCard';
 
-interface TestimonialsSectionProps {
-  buildKey: number;
-  instant: boolean;
-  onConstructRect: (rect: BlueprintTargetRect | null) => void;
-}
-
-export function TestimonialsSection({
-  buildKey,
-  instant,
-  onConstructRect,
-}: TestimonialsSectionProps) {
+export function TestimonialsSection() {
   return (
     <section id="testimonials" className="mx-auto max-w-[1200px] px-6 py-20">
-      <BlueprintBlock
-        label="ENDORSEMENTS"
-        buildKey={buildKey}
-        instant={instant}
-        onConstructRect={onConstructRect}
-      >
-        <div className="mb-8">
+      <div className="mb-8">
+        <BlueprintNode tag="h2" order={0} waveTotal={5}>
           <h2 className="font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight text-zinc-100 sm:text-6xl">
             WHAT COLLEAGUES SAY
           </h2>
-          <p className="mt-2 text-sm text-zinc-400">
+        </BlueprintNode>
+        <BlueprintNode tag="p" order={1} waveTotal={5} className="mt-2">
+          <p className="text-sm text-zinc-400">
             Feedback from engineering leads and product partners across shipped engagements.
           </p>
-        </div>
+        </BlueprintNode>
+      </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {TESTIMONIALS.map((item, idx) => (
-            <ParallaxTiltCard
-              key={item.name}
-              depth={0.22 + idx * 0.25}
-              className="flex"
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        {TESTIMONIALS.map((item, idx) => (
+          <ParallaxTiltCard key={item.name} depth={0.22 + idx * 0.25} className="flex">
+            <BlueprintNode
+              tag="figure"
+              order={2 + idx}
+              waveTotal={5}
+              flashYellow
+              className="flex w-full"
             >
               <figure className="flex w-full flex-col justify-between border border-zinc-800 bg-[#0B0B0D] p-6 transition-colors hover:border-[#F2B705]">
                 <blockquote className="text-sm leading-relaxed text-zinc-200">
@@ -54,10 +44,10 @@ export function TestimonialsSection({
                   </div>
                 </figcaption>
               </figure>
-            </ParallaxTiltCard>
-          ))}
-        </div>
-      </BlueprintBlock>
+            </BlueprintNode>
+          </ParallaxTiltCard>
+        ))}
+      </div>
     </section>
   );
 }

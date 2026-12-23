@@ -2,14 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { TIMELINE_MILESTONES } from '../data/portfolioData';
 import { computeCardHingeTransform } from '../utils/scroll3dMath';
-import { BlueprintBlock } from './BlueprintBlock';
-import type { BlueprintTargetRect } from './BuilderDronesOverlay';
-
-interface JourneySectionProps {
-  buildKey: number;
-  instant: boolean;
-  onConstructRect: (rect: BlueprintTargetRect | null) => void;
-}
+import { BlueprintNode } from './BlueprintNode';
 
 function HingeTimelineRow({
   year,
@@ -100,57 +93,56 @@ function HingeTimelineRow({
   );
 }
 
-export function JourneySection({
-  buildKey,
-  instant,
-  onConstructRect,
-}: JourneySectionProps) {
+export function JourneySection() {
   const [activeYear, setActiveYear] = useState<string>('2026');
 
   return (
     <section id="journey" className="mx-auto max-w-[1200px] px-6 py-20">
-      <BlueprintBlock
-        label="TIMELINE_SECTION"
-        buildKey={buildKey}
-        instant={instant}
-        onConstructRect={onConstructRect}
-      >
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          {/* Left Column: Sticky Narrative + Signature Highlighted Statement */}
-          <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+        {/* Left Column: Sticky Narrative + Signature Highlighted Statement */}
+        <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+          <BlueprintNode tag="h2" order={0} waveTotal={10}>
             <h2 className="font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight text-zinc-100 sm:text-6xl">
               HOW I GOT HERE
             </h2>
-            <div className="mt-6 space-y-4 text-sm leading-relaxed text-zinc-300">
-              <p>
-                I&apos;m an AI/ML Engineer focused on turning deep learning research into
-                dependable production systems. Whether it&apos;s fine-tuning transformer encoders
-                or shipping containerized FastAPI microservices, I care about every link from raw
-                data to live user impact.
-              </p>
-              <p>
-                Beyond client deployments, I contribute to open-source ML tooling, publish
-                technical deep dives, and stress-test new architectures so models stay fast and
-                interpretable under real traffic.
-              </p>
-            </div>
+          </BlueprintNode>
 
-            <blockquote className="mt-8 border border-zinc-800 bg-[#0B0B0D] p-5 text-base font-semibold leading-snug text-zinc-100">
+          <div className="mt-6 space-y-4 text-sm leading-relaxed text-zinc-300">
+            <BlueprintNode tag="p" order={1} waveTotal={10}>
+              <p>
+                I&apos;m an AI/ML Engineer focused on turning deep learning research into dependable
+                production systems. Whether it&apos;s fine-tuning transformer encoders or shipping
+                containerized FastAPI microservices, I care about every link from raw data to live
+                user impact.
+              </p>
+            </BlueprintNode>
+            <BlueprintNode tag="p" order={2} waveTotal={10}>
+              <p>
+                Beyond client deployments, I contribute to open-source ML tooling, publish technical
+                deep dives, and stress-test new architectures so models stay fast and interpretable
+                under real traffic.
+              </p>
+            </BlueprintNode>
+          </div>
+
+          <BlueprintNode tag="blockquote" order={3} waveTotal={10} flashYellow className="mt-8">
+            <blockquote className="border border-zinc-800 bg-[#0B0B0D] p-5 text-base font-semibold leading-snug text-zinc-100">
               If a model can&apos;t{' '}
               <span className="bg-[#F2B705] px-1.5 py-0.5 text-black">
                 run reliably in production
               </span>
               , I haven&apos;t finished building it.
             </blockquote>
-          </div>
+          </BlueprintNode>
+        </div>
 
-          {/* Right Column: 3D Scroll-Hinge Timeline Rows */}
-          <div className="divide-y divide-zinc-800 border-y border-zinc-800 lg:col-span-7">
-            {TIMELINE_MILESTONES.map((item) => {
-              const isExpanded = activeYear === item.year;
-              return (
+        {/* Right Column: 3D Scroll-Hinge Timeline Rows with Granular Wireframes */}
+        <div className="divide-y divide-zinc-800 border-y border-zinc-800 lg:col-span-7">
+          {TIMELINE_MILESTONES.map((item, idx) => {
+            const isExpanded = activeYear === item.year;
+            return (
+              <BlueprintNode key={item.year} tag="div" order={4 + idx} waveTotal={10}>
                 <HingeTimelineRow
-                  key={item.year}
                   year={item.year}
                   title={item.title}
                   description={item.description}
@@ -158,11 +150,11 @@ export function JourneySection({
                   isExpanded={isExpanded}
                   onToggle={() => setActiveYear(isExpanded ? '' : item.year)}
                 />
-              );
-            })}
-          </div>
+              </BlueprintNode>
+            );
+          })}
         </div>
-      </BlueprintBlock>
+      </div>
     </section>
   );
 }

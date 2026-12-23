@@ -4,10 +4,8 @@ import {
   type ProjectCategory,
   type ProjectItem,
 } from './data/portfolioData';
-import {
-  BuilderDronesOverlay,
-  type BlueprintTargetRect,
-} from './components/BuilderDronesOverlay';
+import { BlueprintBuildProvider } from './context/BlueprintBuildContext';
+import { BuilderDronesOverlay } from './components/BuilderDronesOverlay';
 import { HeroSection } from './components/HeroSection';
 import { JourneySection } from './components/JourneySection';
 import { Navbar } from './components/Navbar';
@@ -28,7 +26,6 @@ export function App() {
 
   const [buildKey, setBuildKey] = useState(1);
   const [introComplete, setIntroComplete] = useState(skipIntro);
-  const [activeRect, setActiveRect] = useState<BlueprintTargetRect | null>(null);
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
@@ -43,91 +40,64 @@ export function App() {
     setIntroComplete(true);
   }, []);
 
-  const handleConstructRect = useCallback((rect: BlueprintTargetRect | null) => {
-    setActiveRect(rect);
-  }, []);
-
   return (
-    <div
-      className="relative min-h-screen text-zinc-100"
-      data-build-state={introComplete ? 'built' : 'building'}
+    <BlueprintBuildProvider
+      buildKey={buildKey}
+      skipIntro={skipIntro && buildKey === 1}
+      onBuildComplete={handleBuildComplete}
     >
-      <SpatialDepthBackdrop />
+      <div
+        className="relative min-h-screen text-zinc-100"
+        data-build-state={introComplete ? 'built' : 'building'}
+      >
+        <SpatialDepthBackdrop />
+        <BuilderDronesOverlay />
 
-      <BuilderDronesOverlay
-        buildKey={buildKey}
-        activeRect={activeRect}
-        skipIntro={skipIntro && buildKey === 1}
-        onBuildComplete={handleBuildComplete}
-      />
+        <Navbar />
 
-      <Navbar />
+        <main className="relative z-10">
+          <HeroSection onReplayBuild={handleReplayBuild} />
 
-      <main className="relative z-10">
-        <HeroSection
-          buildKey={buildKey}
-          instant={skipIntro && buildKey === 1}
-          onReplayBuild={handleReplayBuild}
-          onConstructRect={handleConstructRect}
-        />
+          <Scroll3DShowcase />
 
-        <Scroll3DShowcase />
+          <JourneySection />
 
-        <JourneySection
-          buildKey={buildKey}
-          instant={skipIntro && buildKey === 1}
-          onConstructRect={handleConstructRect}
-        />
+          <Scroll3DRibbon />
 
-        <Scroll3DRibbon />
+          <ProjectsSection
+            projects={SHIPPED_PROJECTS}
+            activeCategory={activeCategory}
+            selectedTech={selectedTech}
+            onSelectCategory={setActiveCategory}
+            onClearTech={() => setSelectedTech(null)}
+            onOpenProject={setActiveProject}
+          />
 
-        <ProjectsSection
-          projects={SHIPPED_PROJECTS}
-          activeCategory={activeCategory}
-          selectedTech={selectedTech}
-          buildKey={buildKey}
-          instant={skipIntro && buildKey === 1}
-          onSelectCategory={setActiveCategory}
-          onClearTech={() => setSelectedTech(null)}
-          onOpenProject={setActiveProject}
-          onConstructRect={handleConstructRect}
-        />
+          <TechStackSection
+            selectedTech={selectedTech}
+            onSelectTech={setSelectedTech}
+          />
 
-        <TechStackSection
-          selectedTech={selectedTech}
-          buildKey={buildKey}
-          instant={skipIntro && buildKey === 1}
-          onSelectTech={setSelectedTech}
-          onConstructRect={handleConstructRect}
-        />
+          <TestimonialsSection />
 
-        <TestimonialsSection
-          buildKey={buildKey}
-          instant={skipIntro && buildKey === 1}
-          onConstructRect={handleConstructRect}
-        />
+          <ParticleFinaleSection />
+        </main>
 
-        <ParticleFinaleSection
-          buildKey={buildKey}
-          instant={skipIntro && buildKey === 1}
-          onConstructRect={handleConstructRect}
-        />
-      </main>
+        <footer className="relative z-10 border-t border-zinc-800/80 bg-[#050505] py-8">
+          <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-6 text-xs text-zinc-500 sm:flex-row">
+            <p>&copy; {new Date().getFullYear()} Surdeep Kashyap Panda. All rights reserved.</p>
+            <a
+              href="#about"
+              className="font-mono text-zinc-400 transition-colors hover:text-[#F2B705]"
+            >
+              Back to top
+            </a>
+          </div>
+        </footer>
 
-      <footer className="relative z-10 border-t border-zinc-800/80 bg-[#050505] py-8">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-6 text-xs text-zinc-500 sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} Surdeep Kashyap Panda. All rights reserved.</p>
-          <a
-            href="#about"
-            className="font-mono text-zinc-400 transition-colors hover:text-[#F2B705]"
-          >
-            Back to top
-          </a>
-        </div>
-      </footer>
-
-      <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
-    </div>
+        <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
+      </div>
+    </BlueprintBuildProvider>
   );
 }
 

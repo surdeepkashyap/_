@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import { BlueprintNode } from './BlueprintNode';
 
 const NAV_ITEMS = [
   { label: 'About', href: '#about' },
@@ -31,34 +32,39 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-zinc-800/80 bg-[#050505]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-6">
         {/* Zone 1: Single-line Brand Wordmark */}
-        <a
-          href="#about"
-          className="shrink-0 whitespace-nowrap font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide text-zinc-100 transition-colors hover:text-[#F2B705]"
-        >
-          SURDEEP KASHYAP
-        </a>
+        <BlueprintNode tag="a" order={0} waveTotal={7} waitForBoot>
+          <a
+            href="#about"
+            className="shrink-0 whitespace-nowrap font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide text-zinc-100 transition-colors hover:text-[#F2B705]"
+          >
+            SURDEEP KASHYAP
+          </a>
+        </BlueprintNode>
 
         {/* Zone 2: 5 concise single-line nav links */}
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="shrink-0 whitespace-nowrap text-sm font-medium text-zinc-400 transition-colors hover:text-zinc-100"
-            >
-              {item.label}
-            </a>
+          {NAV_ITEMS.map((item, idx) => (
+            <BlueprintNode key={item.href} tag="a" order={idx + 1} waveTotal={7} waitForBoot>
+              <a
+                href={item.href}
+                className="shrink-0 whitespace-nowrap text-sm font-medium text-zinc-400 transition-colors hover:text-zinc-100"
+              >
+                {item.label}
+              </a>
+            </BlueprintNode>
           ))}
         </nav>
 
         {/* Zone 3: 1 Primary Action + Mobile Menu Trigger */}
         <div className="flex shrink-0 items-center gap-3">
-          <a
-            href="#contact"
-            className="hidden shrink-0 whitespace-nowrap bg-[#F2B705] px-4 py-2 text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-[#facc15] md:inline-flex"
-          >
-            Let&apos;s Talk
-          </a>
+          <BlueprintNode tag="button" order={6} waveTotal={7} waitForBoot flashYellow>
+            <a
+              href="#contact"
+              className="hidden shrink-0 whitespace-nowrap bg-[#F2B705] px-4 py-2 text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-[#facc15] md:inline-flex"
+            >
+              Let&apos;s Talk
+            </a>
+          </BlueprintNode>
 
           <button
             type="button"

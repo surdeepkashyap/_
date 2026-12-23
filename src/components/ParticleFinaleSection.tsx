@@ -1,20 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mail, Send } from 'lucide-react';
 import { stepParticleTargets, validateContactForm, type DroneParticle } from '../utils/portfolioLogic';
-import { BlueprintBlock } from './BlueprintBlock';
-import type { BlueprintTargetRect } from './BuilderDronesOverlay';
-
-interface ParticleFinaleSectionProps {
-  buildKey: number;
-  instant: boolean;
-  onConstructRect: (rect: BlueprintTargetRect | null) => void;
-}
+import { BlueprintNode } from './BlueprintNode';
 
 type MorphShape = 'SURDEEP' | 'HEART' | 'AI / ML' | 'BUILD' | "LET'S TALK";
 
 const MORPH_SEQUENCE: MorphShape[] = ['SURDEEP', 'HEART', 'AI / ML', 'BUILD', "LET'S TALK"];
-const PARTICLE_COLORS = ['#FAFAFA', '#F2B705', '#38BDF8', '#FB7185', '#E4E4E7'];
-const PARTICLE_COUNT = 640;
+const PARTICLE_COLORS = ['#FAFAFA', '#F2B705', '#38BDF8', '#FB7185', '#34D399'];
+const PARTICLE_COUNT = 540;
 
 function sampleShapeTargets(
   shape: MorphShape,
@@ -78,11 +71,39 @@ function sampleShapeTargets(
   return points;
 }
 
-export function ParticleFinaleSection({
-  buildKey,
-  instant,
-  onConstructRect,
-}: ParticleFinaleSectionProps) {
+function drawMiniDroneParticle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+  size: number,
+  color: string
+) {
+  const speed = Math.hypot(vx, vy);
+  ctx.fillStyle = color;
+
+  if (speed > 0.35) {
+    // Oriented arrowhead drone ship in flight matching 00:26-00:30 of video
+    const angle = Math.atan2(vy, vx);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(size * 1.7, 0);
+    ctx.lineTo(-size * 1.2, -size * 0.95);
+    ctx.lineTo(-size * 0.55, 0);
+    ctx.lineTo(-size * 1.2, size * 0.95);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  } else {
+    // Settled tight triangle/spark formation inside letters
+    ctx.fillRect(x - size * 0.5, y - size * 0.5, size * 1.15, size * 1.15);
+  }
+}
+
+export function ParticleFinaleSection() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [shapeIndex, setShapeIndex] = useState(0);
   const [name, setName] = useState('');
@@ -115,12 +136,12 @@ export function ParticleFinaleSection({
     let particles: DroneParticle[] = Array.from({ length: PARTICLE_COUNT }, (_, idx) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: 0,
-      vy: 0,
+      vx: (Math.random() - 0.5) * 6,
+      vy: (Math.random() - 0.5) * 6,
       targetX: width / 2,
       targetY: height / 2,
       color: PARTICLE_COLORS[idx % PARTICLE_COLORS.length],
-      size: idx % 5 === 0 ? 2.6 : 1.9,
+      size: idx % 5 === 0 ? 2.6 : 2.0,
     }));
 
     const assignTargets = (shape: MorphShape) => {
@@ -180,8 +201,7 @@ export function ParticleFinaleSection({
       ctx.clearRect(0, 0, width, height);
 
       for (const p of particles) {
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, p.size, p.size);
+        drawMiniDroneParticle(ctx, p.x, p.y, p.vx, p.vy, p.size, p.color);
       }
 
       frameId = window.requestAnimationFrame(tick);
@@ -241,55 +261,54 @@ export function ParticleFinaleSection({
 
   return (
     <section id="contact" className="mx-auto max-w-[1200px] px-6 pb-16 pt-20">
-      <BlueprintBlock
-        label="PARTICLE_FINALE"
-        buildKey={buildKey}
-        instant={instant}
-        onConstructRect={onConstructRect}
-      >
-        {/* Interactive Morphing Particle Showcase */}
-        <div className="flex flex-col items-center pt-6 text-center">
-          <div className="w-full max-w-[680px]">
-            <canvas
-              ref={canvasRef}
-              data-testid="particle-morph-canvas"
-              onClick={() => setShapeIndex((prev) => (prev + 1) % MORPH_SEQUENCE.length)}
-              title="Move cursor across particles or click to morph shape"
-              className="h-auto w-full cursor-pointer"
-            />
-          </div>
+      {/* Interactive Morphing Drone-Particle Showcase */}
+      <div className="flex flex-col items-center pt-6 text-center">
+        <div className="w-full max-w-[680px]">
+          <canvas
+            ref={canvasRef}
+            data-testid="particle-morph-canvas"
+            onClick={() => setShapeIndex((prev) => (prev + 1) % MORPH_SEQUENCE.length)}
+            title="Move cursor across particles or click to morph shape"
+            className="h-auto w-full cursor-pointer"
+          />
+        </div>
 
-          <div className="mt-2 flex items-center gap-2" role="group" aria-label="Particle shape selector">
-            {MORPH_SEQUENCE.map((shape, idx) => (
-              <button
-                key={shape}
-                type="button"
-                onClick={() => setShapeIndex(idx)}
-                aria-label={`Morph particles to ${shape}`}
-                aria-pressed={shapeIndex === idx}
-                className={`px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                  shapeIndex === idx
-                    ? 'bg-[#F2B705] font-bold text-black'
-                    : 'text-zinc-500 hover:text-zinc-200'
-                }`}
-              >
-                {shape === 'HEART' ? '♥' : shape}
-              </button>
-            ))}
-          </div>
+        <div className="mt-2 flex items-center gap-2" role="group" aria-label="Particle shape selector">
+          {MORPH_SEQUENCE.map((shape, idx) => (
+            <button
+              key={shape}
+              type="button"
+              onClick={() => setShapeIndex(idx)}
+              aria-label={`Morph particles to ${shape}`}
+              aria-pressed={shapeIndex === idx}
+              className={`px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                shapeIndex === idx
+                  ? 'bg-[#F2B705] font-bold text-black'
+                  : 'text-zinc-500 hover:text-zinc-200'
+              }`}
+            >
+              {shape === 'HEART' ? '♥' : shape}
+            </button>
+          ))}
+        </div>
 
-          <h2 className="mt-8 font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight text-zinc-100 sm:text-7xl">
+        <BlueprintNode tag="h2" order={0} waveTotal={5} className="mt-8">
+          <h2 className="font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight text-zinc-100 sm:text-7xl">
             GOT SOMETHING TO BUILD?
           </h2>
-          <p className="mt-3 max-w-xl text-sm text-zinc-400">
+        </BlueprintNode>
+        <BlueprintNode tag="p" order={1} waveTotal={5} className="mt-3">
+          <p className="max-w-xl text-sm text-zinc-400">
             I take on machine learning engineering builds, custom NLP &amp; RAG systems, and
             applied AI collaborations.
           </p>
-        </div>
+        </BlueprintNode>
+      </div>
 
-        {/* Direct Contact + Form Grid */}
-        <div className="mt-12 grid grid-cols-1 gap-8 border-t border-zinc-800 pt-12 lg:grid-cols-12">
-          <div className="flex flex-col justify-between border border-zinc-800 bg-[#0B0B0D] p-6 lg:col-span-5">
+      {/* Direct Contact + Form Grid */}
+      <div className="mt-12 grid grid-cols-1 gap-8 border-t border-zinc-800 pt-12 lg:grid-cols-12">
+        <BlueprintNode tag="div" order={2} waveTotal={5} className="lg:col-span-5">
+          <div className="flex h-full flex-col justify-between border border-zinc-800 bg-[#0B0B0D] p-6">
             <div>
               <h3 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-wide text-zinc-100">
                 DIRECT CHANNELS
@@ -335,11 +354,13 @@ export function ParticleFinaleSection({
               </a>
             </div>
           </div>
+        </BlueprintNode>
 
+        <BlueprintNode tag="form" order={3} waveTotal={5} flashYellow className="lg:col-span-7">
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="border border-zinc-800 bg-[#0B0B0D] p-6 lg:col-span-7"
+            className="border border-zinc-800 bg-[#0B0B0D] p-6"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -419,8 +440,8 @@ export function ParticleFinaleSection({
               )}
             </div>
           </form>
-        </div>
-      </BlueprintBlock>
+        </BlueprintNode>
+      </div>
     </section>
   );
 }

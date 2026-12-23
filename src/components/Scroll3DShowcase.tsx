@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BlueprintNode } from './BlueprintNode';
 import {
   SCROLLY_STAGES,
   clamp01,
@@ -281,7 +282,9 @@ export function Scroll3DShowcase() {
       aria-label="Scroll-driven 3D neural pipeline"
       className="relative mx-auto max-w-[1200px] px-6 py-8 md:h-[220vh]"
     >
-      <div className="relative overflow-hidden border border-zinc-800 bg-[#070709] md:sticky md:top-20 md:h-[calc(100vh-6.5rem)] md:min-h-[540px] md:max-h-[760px]">
+      <div className="relative md:sticky md:top-20 md:h-[calc(100vh-6.5rem)] md:min-h-[540px] md:max-h-[760px]">
+        <BlueprintNode tag="section" order={0} waveTotal={3} className="h-full">
+          <div className="relative h-full overflow-hidden border border-zinc-800 bg-[#070709]">
         {/* Top Scrubbed Chapter Rail (inspired by scroll-driven 3D websites) */}
         <div className="relative z-20 flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/90 bg-[#050505]/90 px-5 py-3.5 backdrop-blur-sm">
           <div className="flex items-center gap-3">
@@ -373,6 +376,8 @@ export function Scroll3DShowcase() {
             </div>
           </div>
         </div>
+          </div>
+        </BlueprintNode>
       </div>
     </section>
   );
