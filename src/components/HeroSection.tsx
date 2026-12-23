@@ -210,7 +210,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
           style={{ transform: portraitParallax }}
           className="flex flex-col items-center justify-center py-2 lg:col-span-3"
         >
-          <BlueprintNode tag="img" shape="circle" order={7} waveTotal={14} waitForBoot>
+          <BlueprintNode tag="img" shape="circle" order={7} waveTotal={14} waitForBoot typeText={false}>
             <div className="relative h-44 w-44 overflow-hidden rounded-full border-2 border-[#61AFEF]/85 bg-[#11161F] shadow-[0_0_32px_rgba(97,175,239,0.16)] sm:h-52 sm:w-52">
               {!photoError ? (
                 <img
@@ -323,7 +323,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
       </div>
 
       {/* Full-width Live ML Training Logs Strip */}
-      <BlueprintNode tag="div" order={10} waveTotal={15} waitForBoot>
+      <BlueprintNode tag="div" order={10} waveTotal={15} waitForBoot typeText={false}>
         <LiveTrainingLogs />
       </BlueprintNode>
 

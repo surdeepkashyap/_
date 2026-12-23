@@ -139,7 +139,7 @@ export function ProjectsSection({
                       <span className="shrink-0 text-[#E5C07B]">{project.status}</span>
                     </div>
 
-                    <BlueprintNode tag="div" order={baseOrder} waveTotal={totalNodes}>
+                    <BlueprintNode tag="div" order={baseOrder} waveTotal={totalNodes} typeText={false}>
                       <div className="border-b border-[#263040] bg-[#0D1117] px-4 py-3">
                         <SchematicArt kind={project.schematic} />
                       </div>

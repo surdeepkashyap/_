@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeStaggerDelay, pickDroneTarget } from './blueprintSequencer';
+import {
+  computeStaggerDelay,
+  computeTypingDurationMs,
+  pickDroneTarget,
+  sliceTextSlicesByProgress,
+} from './blueprintSequencer';
 
 test('computeStaggerDelay spreads wave delays cleanly within maxWaveSpanMs', () => {
   assert.equal(computeStaggerDelay(0, 10, 460), 0);
@@ -19,3 +24,18 @@ test('pickDroneTarget distributes drones cleanly across active targets', () => {
   assert.equal(pickDroneTarget(targets, 1)?.id, 'b');
   assert.equal(pickDroneTarget(targets, 2)?.id, 'a');
 });
+
+test('computeTypingDurationMs scales cleanly within snappy bounds', () => {
+  assert.equal(computeTypingDurationMs(0), 0);
+  assert.equal(computeTypingDurationMs(5), 220);
+  assert.equal(computeTypingDurationMs(20), 270);
+  assert.equal(computeTypingDurationMs(400), 620);
+});
+
+test('sliceTextSlicesByProgress distributes characters sequentially across text nodes', () => {
+  assert.deepEqual(sliceTextSlicesByProgress([4, 6, 5], 0), [0, 0, 0]);
+  assert.deepEqual(sliceTextSlicesByProgress([4, 6, 5], 0.5), [4, 3, 0]);
+  assert.deepEqual(sliceTextSlicesByProgress([4, 6, 5], 1), [4, 6, 5]);
+  assert.deepEqual(sliceTextSlicesByProgress([], 0.5), []);
+});
+

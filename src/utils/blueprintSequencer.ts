@@ -25,3 +25,29 @@ export function pickDroneTarget(
   const idx = ((droneIndex % targets.length) + targets.length) % targets.length;
   return targets[idx];
 }
+
+export function computeTypingDurationMs(totalChars: number): number {
+  if (totalChars <= 0) return 0;
+  return Math.min(620, Math.max(220, Math.round(180 + totalChars * 4.5)));
+}
+
+export function sliceTextSlicesByProgress(lengths: number[], progress: number): number[] {
+  if (lengths.length === 0) return [];
+  const clamped = Math.max(0, Math.min(1, progress));
+  const totalChars = lengths.reduce((sum, len) => sum + Math.max(0, len), 0);
+  if (totalChars === 0 || clamped >= 1) {
+    return lengths.map((len) => Math.max(0, len));
+  }
+  if (clamped <= 0) {
+    return lengths.map(() => 0);
+  }
+
+  let remaining = Math.floor(totalChars * clamped);
+  return lengths.map((len) => {
+    const safeLen = Math.max(0, len);
+    const take = Math.min(safeLen, remaining);
+    remaining -= take;
+    return take;
+  });
+}
+

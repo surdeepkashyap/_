@@ -311,7 +311,7 @@ export function Scroll3DShowcase() {
             : 'relative md:sticky md:top-20 md:h-[calc(100vh-6.5rem)] md:min-h-[540px] md:max-h-[760px]'
         }
       >
-        <BlueprintNode tag="section" order={0} waveTotal={3} className="h-full">
+        <BlueprintNode tag="section" order={0} waveTotal={3} className="h-full" typeText={false}>
           <div className="relative h-full overflow-hidden border border-[#263040] bg-[#11161F]">
             {/* Top IDE Tab Chapter Rail */}
             <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#263040] bg-[#161B22] px-4 py-3 sm:px-5 sm:py-3.5">
