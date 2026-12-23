@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useBlueprintBuild } from '../context/BlueprintBuildContext';
-import { pickDroneTarget, type TargetPoint } from '../utils/blueprintSequencer';
+import {
+  computeBootScanlineY,
+  pickDroneTarget,
+  type TargetPoint,
+} from '../utils/blueprintSequencer';
 
 export interface BlueprintTargetRect {
   left: number;
@@ -56,6 +60,7 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const targetsRef = useRef<TargetPoint[]>(activeTargets);
   const bootPhaseRef = useRef(bootPhase);
+  const bootStartRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0);
   const activeRectRef = useRef<BlueprintTargetRect | null>(activeRect);
 
   useEffect(() => {
@@ -64,7 +69,10 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
 
   useEffect(() => {
     bootPhaseRef.current = bootPhase;
-  }, [bootPhase]);
+    if (bootPhase === 'booting') {
+      bootStartRef.current = performance.now();
+    }
+  }, [bootPhase, buildKey]);
 
   useEffect(() => {
     activeRectRef.current = activeRect;
@@ -158,13 +166,14 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
         const cx = width / 2;
         const cy = height / 2 - 20;
 
-        const beamY = height * 0.84;
-        const beamGrad = ctx.createLinearGradient(0, beamY - 22, 0, beamY + 22);
+        const elapsedMs = Math.max(0, performance.now() - bootStartRef.current);
+        const beamY = computeBootScanlineY(height, elapsedMs, 900);
+        const beamGrad = ctx.createLinearGradient(0, beamY - 26, 0, beamY + 26);
         beamGrad.addColorStop(0, 'rgba(97, 175, 239, 0)');
-        beamGrad.addColorStop(0.5, 'rgba(198, 120, 221, 0.72)');
+        beamGrad.addColorStop(0.5, 'rgba(97, 175, 239, 0.55)');
         beamGrad.addColorStop(1, 'rgba(97, 175, 239, 0)');
         ctx.fillStyle = beamGrad;
-        ctx.fillRect(0, beamY - 22, width, 44);
+        ctx.fillRect(0, beamY - 26, width, 52);
 
         ctx.fillStyle = '#61AFEF';
         ctx.fillRect(0, beamY - 1.5, width, 3);

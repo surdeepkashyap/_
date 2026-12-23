@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeBootScanlineY,
   computeStaggerDelay,
   computeTypingDurationMs,
   pickDroneTarget,
@@ -38,4 +39,12 @@ test('sliceTextSlicesByProgress distributes characters sequentially across text 
   assert.deepEqual(sliceTextSlicesByProgress([4, 6, 5], 1), [4, 6, 5]);
   assert.deepEqual(sliceTextSlicesByProgress([], 0.5), []);
 });
+
+test('computeBootScanlineY sweeps cleanly from top (0) to bottom (viewportHeight)', () => {
+  assert.equal(computeBootScanlineY(900, 0, 900), 0);
+  assert.equal(computeBootScanlineY(900, 450, 900), 450);
+  assert.equal(computeBootScanlineY(900, 900, 900), 900);
+  assert.equal(computeBootScanlineY(900, 1500, 900), 900);
+});
+
 

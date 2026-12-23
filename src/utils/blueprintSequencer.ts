@@ -51,3 +51,14 @@ export function sliceTextSlicesByProgress(lengths: number[], progress: number): 
   });
 }
 
+export function computeBootScanlineY(
+  viewportHeight: number,
+  elapsedMs: number,
+  bootDurationMs = 900
+): number {
+  if (viewportHeight <= 0 || bootDurationMs <= 0) return 0;
+  const progress = Math.max(0, Math.min(1, elapsedMs / bootDurationMs));
+  return Math.round(progress * viewportHeight);
+}
+
+
