@@ -3,6 +3,7 @@ import { ArrowUpRight, RotateCcw, Terminal } from 'lucide-react';
 import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { HERO_METRICS } from '../data/portfolioData';
 import { BlueprintNode } from './BlueprintNode';
+import { LiveTrainingLogs } from './LiveTrainingLogs';
 import { SyntaxText } from './SyntaxText';
 
 interface HeroSectionProps {
@@ -250,7 +251,7 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
               <span className="text-[#8B949E]"> · </span>
               <span className="text-[#61AFEF]">overview.log</span>
             </span>
-            <span className="text-[#98C379]">[utf-8]</span>
+            <span className="text-[#4ADE80]">[ OK ] systemd</span>
           </div>
 
           <div className="divide-y divide-[#263040] p-5">
@@ -321,14 +322,19 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
         </div>
       </div>
 
+      {/* Full-width Live ML Training Logs Strip */}
+      <BlueprintNode tag="div" order={10} waveTotal={15} waitForBoot>
+        <LiveTrainingLogs />
+      </BlueprintNode>
+
       {/* Full-width 4-Column Syntax-Colored KPI Strip */}
-      <div className="mt-10 grid grid-cols-2 border-y border-[#263040] bg-[#11161F]/70 md:mt-12 md:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 border-y border-[#263040] bg-[#11161F]/70 md:mt-8 md:grid-cols-4">
         {HERO_METRICS.map((metric, idx) => (
           <BlueprintNode
             key={metric.label}
             tag="div"
-            order={10 + idx}
-            waveTotal={14}
+            order={11 + idx}
+            waveTotal={15}
             waitForBoot
             className={`${idx > 0 ? 'md:border-l md:border-[#263040] md:pl-6' : ''} ${
               idx % 2 === 1 ? 'border-l border-[#263040] pl-4 sm:pl-6' : 'px-4 sm:px-0 sm:pr-4'

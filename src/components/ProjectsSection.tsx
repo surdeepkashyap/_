@@ -38,7 +38,10 @@ export function ProjectsSection({
                 <span className="text-[#C678DD]">$</span>{' '}
                 <span className="text-[#61AFEF]">ls</span>{' '}
                 <span className="text-[#56B6C2]">-la</span>{' '}
-                <span className="text-[#98C379]">./deployments</span>
+                <span className="text-[#98C379]">./deployments</span>{' '}
+                <span className="ml-2 hidden text-[11px] text-[#8B949E] sm:inline">
+                  drwxr-xr-x surdeep ml
+                </span>
               </p>
               <h2 className="mt-2 font-mono text-3xl font-extrabold tracking-tight text-[#E6EDF3] sm:text-4xl">
                 THINGS I&apos;VE SHIPPED
@@ -127,12 +130,13 @@ export function ProjectsSection({
                 <article className="group flex w-full flex-col justify-between border border-[#263040] bg-[#11161F] transition-colors hover:border-[#61AFEF]">
                   <div>
                     <div className="flex items-center justify-between border-b border-[#263040] bg-[#161B22] px-4 py-2 font-mono text-[10px]">
-                      <span>
+                      <span className="truncate pr-2">
+                        <span className="mr-1.5 hidden text-[#4ADE80]/80 sm:inline">-rwxr-xr-x</span>
                         <span className="text-[#C678DD]">pid-0{index + 1}</span>
                         <span className="text-[#8B949E]"> · </span>
                         <span className="text-[#61AFEF]">{project.id}.py</span>
                       </span>
-                      <span className="text-[#E5C07B]">{project.status}</span>
+                      <span className="shrink-0 text-[#E5C07B]">{project.status}</span>
                     </div>
 
                     <BlueprintNode tag="div" order={baseOrder} waveTotal={totalNodes}>

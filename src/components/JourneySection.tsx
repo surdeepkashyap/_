@@ -118,7 +118,10 @@ export function JourneySection() {
               <p className="font-mono text-xs">
                 <span className="text-[#C678DD]">$</span>{' '}
                 <span className="text-[#61AFEF]">cat</span>{' '}
-                <span className="text-[#98C379]">./journey.log</span>
+                <span className="text-[#98C379]">./journey.log</span>{' '}
+                <span className="ml-2 hidden text-[11px] text-[#8B949E] sm:inline">
+                  -rw-r--r-- surdeep ml
+                </span>
               </p>
               <h2 className="mt-2 font-mono text-3xl font-extrabold tracking-tight text-[#E6EDF3] sm:text-4xl">
                 HOW I GOT HERE

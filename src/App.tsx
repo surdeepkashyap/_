@@ -90,6 +90,9 @@ export function App() {
         <footer className="relative z-10 border-t border-[#263040] bg-[#0D1117] py-8">
           <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 font-mono text-xs text-[#9CA3AF] sm:flex-row sm:px-6">
             <p>&copy; {new Date().getFullYear()} Surdeep Kashyap Panda. All rights reserved.</p>
+            <p className="text-[11px] text-[#8B949E]">
+              <span className="text-[#4ADE80]">[ OK ]</span> Linux x86_64 · systemd · CUDA
+            </p>
             <a
               href="#about"
               className="inline-flex min-h-[36px] touch-manipulation items-center gap-1 font-mono text-[#61AFEF] transition-colors hover:text-[#98C379]"

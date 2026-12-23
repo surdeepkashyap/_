@@ -380,8 +380,9 @@ export function ParticleFinaleSection() {
       <div className="mt-12 grid grid-cols-1 gap-8 border-t border-[#263040] pt-12 lg:grid-cols-12">
         <BlueprintNode tag="div" order={2} waveTotal={5} className="lg:col-span-5">
           <div className="flex h-full flex-col justify-between border border-[#263040] bg-[#11161F]">
-            <div className="border-b border-[#263040] bg-[#161B22] px-4 py-2 font-mono text-[10px] text-[#E5C07B]">
-              ~/.ssh/channels
+            <div className="flex items-center justify-between border-b border-[#263040] bg-[#161B22] px-4 py-2 font-mono text-[10px]">
+              <span className="text-[#E5C07B]">~/.ssh/channels</span>
+              <span className="text-[#4ADE80]">-rwx------</span>
             </div>
 
             <div className="p-6">
