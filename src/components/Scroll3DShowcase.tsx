@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BlueprintNode } from './BlueprintNode';
+import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import {
   SCROLLY_STAGES,
   clamp01,
@@ -7,6 +7,7 @@ import {
   getScrollytellingStage,
   project3DPoint,
 } from '../utils/scroll3dMath';
+import { BlueprintNode } from './BlueprintNode';
 
 interface Vec3 {
   x: number;
@@ -14,7 +15,7 @@ interface Vec3 {
   z: number;
 }
 
-const POINT_COUNT = 420;
+const POINT_COUNT = 400;
 
 function generateCubeTargets(count: number): Vec3[] {
   const pts: Vec3[] = [];
@@ -62,7 +63,6 @@ function generateWavefield(count: number, phase: number): Vec3[] {
     const nx = (col / (grid - 1) - 0.5) * 2;
     const nz = (row / (grid - 1) - 0.5) * 2;
     const dist = Math.hypot(nx, nz);
-    // Impact bowl + concentric ripple wave (inspired by scroll-driven 3D surface impact)
     const impactDip = -58 * Math.exp(-dist * dist * 5.2);
     const ripple = Math.sin(dist * 10 - phase * 6) * 22 * Math.exp(-dist * 1.4);
     pts.push({
@@ -99,16 +99,31 @@ function lerpVec3(a: Vec3, b: Vec3, t: number): Vec3 {
   };
 }
 
+const LITE_STAGE_ASCII = [
+  '[stream] -> [schema_check] -> [tensor(B, 3, 224, 224)]',
+  '[tokens] -> [multi_head_attn(8x)] -> [context_8192]',
+  '[grad_step] -> [loss_0.042] -> [p95_38ms_quantized]',
+  '[fastapi] -> [shadow_canary] -> [sla_99.94%_live]',
+];
+
 export function Scroll3DShowcase() {
+  const { performanceTier } = useBlueprintBuild();
+  const liteMode = performanceTier === 'lite';
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const progressRef = useRef(0);
   const pointerRef = useRef({ rx: 0, ry: 0 });
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const touchStartXRef = useRef<number | null>(null);
 
-  const stage = getScrollytellingStage(scrollProgress);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [liteStageIdx, setLiteStageIdx] = useState(0);
+
+  const stage = liteMode ? SCROLLY_STAGES[liteStageIdx] : getScrollytellingStage(scrollProgress);
 
   useEffect(() => {
+    if (liteMode) return;
+
     const updateScroll = () => {
       const el = containerRef.current;
       if (!el) return;
@@ -135,9 +150,11 @@ export function Scroll3DShowcase() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', updateScroll);
     };
-  }, []);
+  }, [liteMode]);
 
   useEffect(() => {
+    if (liteMode) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -170,7 +187,6 @@ export function Scroll3DShowcase() {
 
       ctx.clearRect(0, 0, width, height);
 
-      // Compute continuous morph between 4 3D shapes driven directly by scroll progress
       const wavePts = generateWavefield(POINT_COUNT, p * 2.4 + ambientTime * 0.35);
 
       const rotY = p * Math.PI * 2.4 + ambientTime * 0.35 + pointerRef.current.ry;
@@ -198,10 +214,8 @@ export function Scroll3DShowcase() {
         projected.push({ ...proj, idx: i });
       }
 
-      // Depth-sort back-to-front for crisp 3D occlusion
       projected.sort((a, b) => b.depth - a.depth);
 
-      // Draw subtle 3D attention/wireframe links on stage 02 and stage 04
       if ((p > 0.16 && p < 0.56) || p > 0.72) {
         ctx.lineWidth = 0.8;
         for (let i = 0; i < projected.length - 18; i += 9) {
@@ -210,7 +224,7 @@ export function Scroll3DShowcase() {
           const dist = Math.hypot(a.sx - b.sx, a.sy - b.sy);
           if (dist < 110) {
             ctx.strokeStyle =
-              i % 2 === 0 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(242, 183, 5, 0.20)';
+              i % 2 === 0 ? 'rgba(74, 222, 128, 0.25)' : 'rgba(34, 211, 238, 0.22)';
             ctx.beginPath();
             ctx.moveTo(a.sx, a.sy);
             ctx.lineTo(b.sx, b.sy);
@@ -219,9 +233,8 @@ export function Scroll3DShowcase() {
         }
       }
 
-      // Draw concentric 3D calibration ring in wavefield & production core
       if (p > 0.42) {
-        ctx.strokeStyle = 'rgba(242, 183, 5, 0.22)';
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.ellipse(
@@ -237,14 +250,14 @@ export function Scroll3DShowcase() {
       }
 
       for (const pt of projected) {
-        const alpha = Math.max(0.18, Math.min(1, 0.92 - pt.depth / 340));
-        const size = Math.max(1.4, Math.min(4.2, pt.scale * 2.6));
+        const alpha = Math.max(0.2, Math.min(1, 0.92 - pt.depth / 340));
+        const size = Math.max(1.5, Math.min(4.2, pt.scale * 2.6));
         if (pt.idx % 7 === 0) {
-          ctx.fillStyle = `rgba(242, 183, 5, ${alpha})`;
+          ctx.fillStyle = `rgba(250, 204, 21, ${alpha})`;
         } else if (pt.idx % 5 === 0) {
-          ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+          ctx.fillStyle = `rgba(34, 211, 238, ${alpha})`;
         } else {
-          ctx.fillStyle = `rgba(244, 244, 245, ${alpha * 0.85})`;
+          ctx.fillStyle = `rgba(74, 222, 128, ${alpha * 0.9})`;
         }
         ctx.fillRect(pt.sx - size / 2, pt.sy - size / 2, size, size);
       }
@@ -260,9 +273,13 @@ export function Scroll3DShowcase() {
       if (frameId) window.cancelAnimationFrame(frameId);
       window.removeEventListener('resize', handleResize);
     };
-  }, []);
+  }, [liteMode]);
 
   const jumpToStage = (stageIdx: number) => {
+    if (liteMode) {
+      setLiteStageIdx(stageIdx);
+      return;
+    }
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -275,107 +292,168 @@ export function Scroll3DShowcase() {
     });
   };
 
+  const progressPercent = liteMode ? ((liteStageIdx + 1) / 4) * 100 : Math.round(scrollProgress * 100);
+
   return (
     <section
       id="pipeline"
       ref={containerRef}
       aria-label="Scroll-driven 3D neural pipeline"
-      className="relative mx-auto max-w-[1200px] px-6 py-8 md:h-[220vh]"
+      className={`relative mx-auto max-w-[1200px] px-4 py-8 sm:px-6 ${liteMode ? '' : 'md:h-[220vh]'}`}
     >
-      <div className="relative md:sticky md:top-20 md:h-[calc(100vh-6.5rem)] md:min-h-[540px] md:max-h-[760px]">
+      <div
+        className={
+          liteMode
+            ? 'relative'
+            : 'relative md:sticky md:top-20 md:h-[calc(100vh-6.5rem)] md:min-h-[540px] md:max-h-[760px]'
+        }
+      >
         <BlueprintNode tag="section" order={0} waveTotal={3} className="h-full">
-          <div className="relative h-full overflow-hidden border border-zinc-800 bg-[#070709]">
-        {/* Top Scrubbed Chapter Rail (inspired by scroll-driven 3D websites) */}
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/90 bg-[#050505]/90 px-5 py-3.5 backdrop-blur-sm">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-semibold text-[#F2B705]">
-              {stage.code} / 04
-            </span>
-            <span className="text-xs font-medium text-zinc-300">
-              Scroll-Driven 3D Pipeline
-            </span>
-          </div>
-
-          <div
-            className="flex items-center gap-1.5"
-            role="group"
-            aria-label="3D pipeline stages"
-          >
-            {SCROLLY_STAGES.map((s) => {
-              const active = s.index === stage.index;
-              return (
-                <button
-                  key={s.code}
-                  type="button"
-                  onClick={() => jumpToStage(s.index)}
-                  aria-pressed={active}
-                  className={`px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
-                    active
-                      ? 'bg-[#F2B705] text-black'
-                      : 'border border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-100'
-                  }`}
-                >
-                  {s.code}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Hairline progress rail */}
-          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-zinc-900">
-            <div
-              className="h-full bg-[#F2B705] transition-[width] duration-100"
-              style={{ width: `${Math.round(scrollProgress * 100)}%` }}
-            />
-          </div>
-        </div>
-
-        {/* 3D Canvas Stage */}
-        <div
-          className="relative h-[420px] w-full md:h-[calc(100%-3.25rem)]"
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const nx = (e.clientX - rect.left) / rect.width - 0.5;
-            const ny = (e.clientY - rect.top) / rect.height - 0.5;
-            pointerRef.current = { rx: ny * 0.45, ry: nx * 0.65 };
-          }}
-          onMouseLeave={() => {
-            pointerRef.current = { rx: 0, ry: 0 };
-          }}
-        >
-          <canvas
-            ref={canvasRef}
-            data-testid="scroll-3d-canvas"
-            data-stage={stage.code}
-            className="h-full w-full"
-          />
-
-          {/* Bottom Scrim & Foreground Stage Narrative */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050505] via-[#050505]/85 to-transparent p-6 sm:p-8">
-            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-              <div className="max-w-xl">
-                <p className="font-mono text-xs uppercase tracking-wider text-[#38BDF8]">
-                  Stage {stage.code} · Interactive 3D Projection
-                </p>
-                <h2 className="mt-1 font-[family-name:var(--font-display)] text-4xl font-extrabold tracking-tight text-zinc-100 sm:text-5xl">
-                  {stage.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-300">
-                  {stage.subtitle}
-                </p>
+          <div className="relative h-full overflow-hidden border border-[#1B3627] bg-[#060C09]">
+            {/* Top Terminal Chapter Rail */}
+            <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#1B3627] bg-[#0A130E] px-4 py-3 sm:px-5 sm:py-3.5">
+              <div className="flex items-center gap-3 font-mono">
+                <span className="text-xs font-bold text-[#FACC15]">
+                  [{stage.code}/04]
+                </span>
+                <span className="text-xs font-medium text-[#A7F3D0]">
+                  Scroll-Driven 3D Pipeline
+                </span>
               </div>
 
-              <div className="shrink-0 border border-zinc-800 bg-[#0B0B0D]/95 px-5 py-3">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-                  {stage.metricLabel}
-                </p>
-                <p className="mt-0.5 font-[family-name:var(--font-display)] text-3xl font-extrabold tabular-nums text-[#F2B705]">
-                  {stage.metricValue}
-                </p>
+              <div
+                className="flex items-center gap-1.5"
+                role="group"
+                aria-label="3D pipeline stages"
+              >
+                {SCROLLY_STAGES.map((s) => {
+                  const active = s.index === stage.index;
+                  return (
+                    <button
+                      key={s.code}
+                      type="button"
+                      onClick={() => jumpToStage(s.index)}
+                      aria-pressed={active}
+                      className={`min-h-[36px] touch-manipulation px-3 py-1 font-mono text-[11px] font-bold transition-colors ${
+                        active
+                          ? 'bg-[#22C55E] text-[#040806]'
+                          : 'border border-[#1B3627] bg-[#08100C] text-[#6EE7B7] hover:border-[#22C55E] hover:text-[#4ADE80]'
+                      }`}
+                    >
+                      {s.code}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#0C1812]">
+                <div
+                  className="h-full bg-[#22C55E] transition-[width] duration-150"
+                  style={{ width: `${progressPercent}%` }}
+                />
               </div>
             </div>
-          </div>
-        </div>
+
+            {liteMode ? (
+              /* Mobile / Low-End Device Lightweight Touch Pipeline View (Zero Canvas Overhead) */
+              <div
+                onTouchStart={(e) => {
+                  touchStartXRef.current = e.touches[0]?.clientX ?? null;
+                }}
+                onTouchEnd={(e) => {
+                  const startX = touchStartXRef.current;
+                  touchStartXRef.current = null;
+                  if (startX === null) return;
+                  const endX = e.changedTouches[0]?.clientX ?? startX;
+                  const delta = endX - startX;
+                  if (Math.abs(delta) > 40) {
+                    setLiteStageIdx((prev) =>
+                      delta < 0 ? (prev + 1) % SCROLLY_STAGES.length : (prev + 3) % SCROLLY_STAGES.length
+                    );
+                  }
+                }}
+                className="touch-pan-y p-5 sm:p-6"
+              >
+                <div className="border border-[#1B3627] bg-[#040806] p-4 font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6EE7B7]">
+                    <span>$ ./ml_pipeline --stage={stage.code}</span>
+                    <span className="text-[#22D3EE]">swipe or tap</span>
+                  </div>
+                  <p className="mt-3 break-words text-xs font-semibold leading-relaxed text-[#4ADE80]">
+                    {LITE_STAGE_ASCII[stage.index]}
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                  <div>
+                    <p className="font-mono text-xs uppercase tracking-wider text-[#22D3EE]">
+                      Stage {stage.code} · ML Architecture
+                    </p>
+                    <h2 className="mt-1 font-mono text-2xl font-extrabold tracking-tight text-[#ECFDF5] sm:text-3xl">
+                      {stage.title}
+                    </h2>
+                    <p className="mt-2 font-mono text-xs leading-relaxed text-[#A7F3D0]/85">
+                      {stage.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="shrink-0 border border-[#1B3627] bg-[#08100C] px-4 py-3 font-mono">
+                    <p className="text-[10px] uppercase tracking-wider text-[#6EE7B7]">
+                      {stage.metricLabel}
+                    </p>
+                    <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-[#FACC15]">
+                      {stage.metricValue}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Full Desktop 3D Canvas Stage */
+              <div
+                className="relative h-[420px] w-full md:h-[calc(100%-3.25rem)]"
+                onMouseMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const nx = (e.clientX - rect.left) / rect.width - 0.5;
+                  const ny = (e.clientY - rect.top) / rect.height - 0.5;
+                  pointerRef.current = { rx: ny * 0.45, ry: nx * 0.65 };
+                }}
+                onMouseLeave={() => {
+                  pointerRef.current = { rx: 0, ry: 0 };
+                }}
+              >
+                <canvas
+                  ref={canvasRef}
+                  data-testid="scroll-3d-canvas"
+                  data-stage={stage.code}
+                  className="h-full w-full"
+                />
+
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040806] via-[#040806]/90 to-transparent p-6 sm:p-8">
+                  <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                    <div className="max-w-xl">
+                      <p className="font-mono text-xs uppercase tracking-wider text-[#22D3EE]">
+                        Stage {stage.code} · Interactive 3D Projection
+                      </p>
+                      <h2 className="mt-1 font-mono text-3xl font-extrabold tracking-tight text-[#ECFDF5] sm:text-4xl">
+                        {stage.title}
+                      </h2>
+                      <p className="mt-2 font-mono text-xs leading-relaxed text-[#A7F3D0]/90 sm:text-sm">
+                        {stage.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="shrink-0 border border-[#1B3627] bg-[#08100C]/95 px-5 py-3 font-mono">
+                      <p className="text-[11px] uppercase tracking-wider text-[#6EE7B7]">
+                        {stage.metricLabel}
+                      </p>
+                      <p className="mt-0.5 text-3xl font-extrabold tabular-nums text-[#FACC15]">
+                        {stage.metricValue}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </BlueprintNode>
       </div>

@@ -9,12 +9,20 @@ import {
   type ReactNode,
 } from 'react';
 import type { TargetPoint } from '../utils/blueprintSequencer';
+import {
+  readWindowPerformanceProfile,
+  type PerformanceProfile,
+  type PerformanceTier,
+} from '../utils/deviceProfile';
 
 export type BootPhase = 'booting' | 'constructing' | 'ready';
 
 interface BlueprintBuildContextValue {
   buildKey: number;
   instant: boolean;
+  performanceTier: PerformanceTier;
+  isTouch: boolean;
+  isMobileViewport: boolean;
   bootPhase: BootPhase;
   activeTargets: TargetPoint[];
   registerTarget: (target: TargetPoint) => void;
@@ -34,21 +42,30 @@ export function BlueprintBuildProvider({
   onBuildComplete: () => void;
   children: ReactNode;
 }) {
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [bootPhase, setBootPhase] = useState<BootPhase>(skipIntro ? 'ready' : 'booting');
+  const [profile, setProfile] = useState<PerformanceProfile>(() =>
+    readWindowPerformanceProfile()
+  );
+  const [bootPhase, setBootPhase] = useState<BootPhase>(() =>
+    skipIntro || profile.tier === 'lite' ? 'ready' : 'booting'
+  );
   const targetsMapRef = useRef<Map<string, TargetPoint>>(new Map());
   const [activeTargets, setActiveTargets] = useState<TargetPoint[]>([]);
   const rafScheduledRef = useRef(false);
 
   useEffect(() => {
+    const syncProfile = () => {
+      setProfile(readWindowPerformanceProfile());
+    };
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    mq.addEventListener('change', syncProfile);
+    window.addEventListener('resize', syncProfile);
+    return () => {
+      mq.removeEventListener('change', syncProfile);
+      window.removeEventListener('resize', syncProfile);
+    };
   }, []);
 
-  const instant = skipIntro || reducedMotion;
+  const instant = skipIntro || profile.tier === 'lite';
 
   useEffect(() => {
     if (instant) {
@@ -103,12 +120,25 @@ export function BlueprintBuildProvider({
     () => ({
       buildKey,
       instant,
+      performanceTier: profile.tier,
+      isTouch: profile.isTouch,
+      isMobileViewport: profile.isMobileViewport,
       bootPhase,
       activeTargets,
       registerTarget,
       unregisterTarget,
     }),
-    [buildKey, instant, bootPhase, activeTargets, registerTarget, unregisterTarget]
+    [
+      buildKey,
+      instant,
+      profile.tier,
+      profile.isTouch,
+      profile.isMobileViewport,
+      bootPhase,
+      activeTargets,
+      registerTarget,
+      unregisterTarget,
+    ]
   );
 
   return (

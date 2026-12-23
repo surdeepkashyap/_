@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mail, Send } from 'lucide-react';
+import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { stepParticleTargets, validateContactForm, type DroneParticle } from '../utils/portfolioLogic';
 import { BlueprintNode } from './BlueprintNode';
 
 type MorphShape = 'SURDEEP' | 'HEART' | 'AI / ML' | 'BUILD' | "LET'S TALK";
 
 const MORPH_SEQUENCE: MorphShape[] = ['SURDEEP', 'HEART', 'AI / ML', 'BUILD', "LET'S TALK"];
-const PARTICLE_COLORS = ['#FAFAFA', '#F2B705', '#38BDF8', '#FB7185', '#34D399'];
-const PARTICLE_COUNT = 540;
+const PARTICLE_COLORS = ['#4ADE80', '#22D3EE', '#FACC15', '#34D399', '#A7F3D0'];
+const PARTICLE_COUNT = 500;
 
 function sampleShapeTargets(
   shape: MorphShape,
@@ -48,8 +49,8 @@ function sampleShapeTargets(
     ctx.closePath();
     ctx.fill();
   } else {
-    const fontSize = Math.min(102, Math.floor(canvasWidth * 0.145));
-    ctx.font = `800 ${fontSize}px "Barlow Condensed", sans-serif`;
+    const fontSize = Math.min(92, Math.floor(canvasWidth * 0.13));
+    ctx.font = `800 ${fontSize}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(shape, canvasWidth / 2, canvasHeight / 2 + 2);
@@ -84,7 +85,6 @@ function drawMiniDroneParticle(
   ctx.fillStyle = color;
 
   if (speed > 0.35) {
-    // Oriented arrowhead drone ship in flight matching 00:26-00:30 of video
     const angle = Math.atan2(vy, vx);
     ctx.save();
     ctx.translate(x, y);
@@ -98,13 +98,16 @@ function drawMiniDroneParticle(
     ctx.fill();
     ctx.restore();
   } else {
-    // Settled tight triangle/spark formation inside letters
     ctx.fillRect(x - size * 0.5, y - size * 0.5, size * 1.15, size * 1.15);
   }
 }
 
 export function ParticleFinaleSection() {
+  const { performanceTier } = useBlueprintBuild();
+  const liteMode = performanceTier === 'lite';
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
   const [shapeIndex, setShapeIndex] = useState(0);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -121,6 +124,8 @@ export function ParticleFinaleSection() {
   }, []);
 
   useEffect(() => {
+    if (liteMode) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -141,7 +146,7 @@ export function ParticleFinaleSection() {
       targetX: width / 2,
       targetY: height / 2,
       color: PARTICLE_COLORS[idx % PARTICLE_COLORS.length],
-      size: idx % 5 === 0 ? 2.6 : 2.0,
+      size: idx % 5 === 0 ? 2.5 : 2.0,
     }));
 
     const assignTargets = (shape: MorphShape) => {
@@ -159,8 +164,8 @@ export function ParticleFinaleSection() {
               ? idx % 3 === 0
                 ? '#FB7185'
                 : idx % 3 === 1
-                  ? '#F2B705'
-                  : '#FAFAFA'
+                  ? '#FACC15'
+                  : '#4ADE80'
               : PARTICLE_COLORS[idx % PARTICLE_COLORS.length],
         };
       });
@@ -181,19 +186,27 @@ export function ParticleFinaleSection() {
     let mouseY = -999;
     let mouseActive = false;
 
-    const handleMove = (e: MouseEvent) => {
+    const updatePointer = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
-      mouseX = ((e.clientX - rect.left) / rect.width) * width;
-      mouseY = ((e.clientY - rect.top) / rect.height) * height;
+      mouseX = ((clientX - rect.left) / rect.width) * width;
+      mouseY = ((clientY - rect.top) / rect.height) * height;
       mouseActive = true;
     };
 
+    const handleMove = (e: MouseEvent) => updatePointer(e.clientX, e.clientY);
+    const handleTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (touch) updatePointer(touch.clientX, touch.clientY);
+    };
     const handleLeave = () => {
       mouseActive = false;
     };
 
     canvas.addEventListener('mousemove', handleMove);
     canvas.addEventListener('mouseleave', handleLeave);
+    canvas.addEventListener('touchstart', handleTouchMove, { passive: true });
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: true });
+    canvas.addEventListener('touchend', handleLeave);
 
     let frameId = 0;
     const tick = () => {
@@ -213,8 +226,11 @@ export function ParticleFinaleSection() {
       window.cancelAnimationFrame(frameId);
       canvas.removeEventListener('mousemove', handleMove);
       canvas.removeEventListener('mouseleave', handleLeave);
+      canvas.removeEventListener('touchstart', handleTouchMove);
+      canvas.removeEventListener('touchmove', handleTouchMove);
+      canvas.removeEventListener('touchend', handleLeave);
     };
-  }, [shapeIndex]);
+  }, [shapeIndex, liteMode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -259,21 +275,65 @@ export function ParticleFinaleSection() {
     }
   };
 
-  return (
-    <section id="contact" className="mx-auto max-w-[1200px] px-6 pb-16 pt-20">
-      {/* Interactive Morphing Drone-Particle Showcase */}
-      <div className="flex flex-col items-center pt-6 text-center">
-        <div className="w-full max-w-[680px]">
-          <canvas
-            ref={canvasRef}
-            data-testid="particle-morph-canvas"
-            onClick={() => setShapeIndex((prev) => (prev + 1) % MORPH_SEQUENCE.length)}
-            title="Move cursor across particles or click to morph shape"
-            className="h-auto w-full cursor-pointer"
-          />
-        </div>
+  const activeShape = MORPH_SEQUENCE[shapeIndex];
 
-        <div className="mt-2 flex items-center gap-2" role="group" aria-label="Particle shape selector">
+  return (
+    <section id="contact" className="mx-auto max-w-[1200px] px-4 pb-16 pt-16 sm:px-6 md:pt-20">
+      <div className="flex flex-col items-center pt-4 text-center">
+        {liteMode ? (
+          /* Zero-canvas lightweight touch-interactive Terminal Banner on phones / low-end PCs */
+          <div
+            onClick={() => setShapeIndex((prev) => (prev + 1) % MORPH_SEQUENCE.length)}
+            onTouchStart={(e) => {
+              touchStartXRef.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              const startX = touchStartXRef.current;
+              touchStartXRef.current = null;
+              if (startX === null) return;
+              const endX = e.changedTouches[0]?.clientX ?? startX;
+              const delta = endX - startX;
+              if (Math.abs(delta) > 36) {
+                setShapeIndex((prev) =>
+                  delta < 0
+                    ? (prev + 1) % MORPH_SEQUENCE.length
+                    : (prev + MORPH_SEQUENCE.length - 1) % MORPH_SEQUENCE.length
+                );
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label="Tap or swipe to cycle terminal sign-off banner"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setShapeIndex((prev) => (prev + 1) % MORPH_SEQUENCE.length);
+              }
+            }}
+            className="w-full max-w-[680px] touch-pan-y cursor-pointer border border-[#1B3627] bg-[#08100C] px-4 py-8 font-mono"
+          >
+            <p className="text-[11px] text-[#6EE7B7]">$ echo &quot;{activeShape}&quot;</p>
+            <p className="mt-3 text-4xl font-extrabold tracking-widest text-[#4ADE80] sm:text-5xl">
+              {activeShape === 'HEART' ? '<3' : activeShape}
+            </p>
+          </div>
+        ) : (
+          <div className="w-full max-w-[680px]">
+            <canvas
+              ref={canvasRef}
+              data-testid="particle-morph-canvas"
+              onClick={() => setShapeIndex((prev) => (prev + 1) % MORPH_SEQUENCE.length)}
+              title="Move cursor or finger across particles, or click to morph shape"
+              className="h-auto w-full touch-pan-y cursor-pointer"
+            />
+          </div>
+        )}
+
+        <div
+          className="mt-3 flex flex-wrap items-center justify-center gap-1.5"
+          role="group"
+          aria-label="Particle shape selector"
+        >
           {MORPH_SEQUENCE.map((shape, idx) => (
             <button
               key={shape}
@@ -281,24 +341,27 @@ export function ParticleFinaleSection() {
               onClick={() => setShapeIndex(idx)}
               aria-label={`Morph particles to ${shape}`}
               aria-pressed={shapeIndex === idx}
-              className={`px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              className={`min-h-[36px] touch-manipulation px-3 py-1 font-mono text-[11px] transition-colors ${
                 shapeIndex === idx
-                  ? 'bg-[#F2B705] font-bold text-black'
-                  : 'text-zinc-500 hover:text-zinc-200'
+                  ? 'bg-[#22C55E] font-bold text-[#040806]'
+                  : 'border border-[#1B3627] bg-[#08100C] text-[#6EE7B7]/75 hover:border-[#22C55E] hover:text-[#4ADE80]'
               }`}
             >
-              {shape === 'HEART' ? '♥' : shape}
+              {shape === 'HEART' ? '<3' : shape}
             </button>
           ))}
         </div>
 
         <BlueprintNode tag="h2" order={0} waveTotal={5} className="mt-8">
-          <h2 className="font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight text-zinc-100 sm:text-7xl">
-            GOT SOMETHING TO BUILD?
-          </h2>
+          <div>
+            <p className="font-mono text-xs text-[#4ADE80]">$ ./contact --new-session</p>
+            <h2 className="mt-2 font-mono text-3xl font-extrabold tracking-tight text-[#ECFDF5] sm:text-5xl">
+              GOT SOMETHING TO BUILD?
+            </h2>
+          </div>
         </BlueprintNode>
         <BlueprintNode tag="p" order={1} waveTotal={5} className="mt-3">
-          <p className="max-w-xl text-sm text-zinc-400">
+          <p className="max-w-xl font-mono text-xs text-[#A7F3D0]/85 sm:text-sm">
             I take on machine learning engineering builds, custom NLP &amp; RAG systems, and
             applied AI collaborations.
           </p>
@@ -306,33 +369,37 @@ export function ParticleFinaleSection() {
       </div>
 
       {/* Direct Contact + Form Grid */}
-      <div className="mt-12 grid grid-cols-1 gap-8 border-t border-zinc-800 pt-12 lg:grid-cols-12">
+      <div className="mt-12 grid grid-cols-1 gap-8 border-t border-[#1B3627] pt-12 lg:grid-cols-12">
         <BlueprintNode tag="div" order={2} waveTotal={5} className="lg:col-span-5">
-          <div className="flex h-full flex-col justify-between border border-zinc-800 bg-[#0B0B0D] p-6">
-            <div>
-              <h3 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-wide text-zinc-100">
+          <div className="flex h-full flex-col justify-between border border-[#1B3627] bg-[#08100C]">
+            <div className="border-b border-[#1B3627] bg-[#0C1812] px-4 py-2 font-mono text-[10px] text-[#6EE7B7]">
+              ~/.ssh/channels
+            </div>
+
+            <div className="p-6">
+              <h3 className="font-mono text-xl font-bold tracking-wide text-[#ECFDF5] sm:text-2xl">
                 DIRECT CHANNELS
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+              <p className="mt-2 font-mono text-xs leading-relaxed text-[#A7F3D0]/85 sm:text-sm">
                 Prefer a quick email or async note? Reach out directly and share what problem
                 you&apos;re solving.
               </p>
 
               <a
                 href="mailto:surdeepkashyapanda@gmail.com"
-                className="mt-6 inline-flex items-center gap-2.5 font-mono text-xs text-[#F2B705] transition-colors hover:text-[#facc15]"
+                className="mt-6 inline-flex min-h-[44px] touch-manipulation items-center gap-2.5 break-all font-mono text-xs text-[#4ADE80] transition-colors hover:text-[#FACC15]"
               >
                 <Mail className="h-4 w-4 shrink-0" />
                 surdeepkashyapanda@gmail.com
               </a>
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3 border-t border-zinc-800 pt-5">
+            <div className="flex flex-wrap gap-2.5 border-t border-[#1B3627] px-6 py-4">
               <a
                 href="https://github.com/surdeepkashyap"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 border border-zinc-800 px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-[#F2B705] hover:text-[#F2B705]"
+                className="inline-flex min-h-[40px] touch-manipulation items-center gap-2 border border-[#1B3627] bg-[#040806] px-3.5 py-2 font-mono text-xs font-medium text-[#A7F3D0] transition-colors hover:border-[#22C55E] hover:text-[#4ADE80]"
               >
                 GitHub
               </a>
@@ -340,7 +407,7 @@ export function ParticleFinaleSection() {
                 href="https://www.linkedin.com/in/surdeep-kashyap-panda-6a735b400"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 border border-zinc-800 px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-[#F2B705] hover:text-[#F2B705]"
+                className="inline-flex min-h-[40px] touch-manipulation items-center gap-2 border border-[#1B3627] bg-[#040806] px-3.5 py-2 font-mono text-xs font-medium text-[#A7F3D0] transition-colors hover:border-[#22C55E] hover:text-[#4ADE80]"
               >
                 LinkedIn
               </a>
@@ -348,7 +415,7 @@ export function ParticleFinaleSection() {
                 href="https://x.com/SurdeepKashyap"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 border border-zinc-800 px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-[#F2B705] hover:text-[#F2B705]"
+                className="inline-flex min-h-[40px] touch-manipulation items-center gap-2 border border-[#1B3627] bg-[#040806] px-3.5 py-2 font-mono text-xs font-medium text-[#A7F3D0] transition-colors hover:border-[#22C55E] hover:text-[#4ADE80]"
               >
                 X / Twitter
               </a>
@@ -360,84 +427,91 @@ export function ParticleFinaleSection() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="border border-zinc-800 bg-[#0B0B0D] p-6"
+            className="border border-[#1B3627] bg-[#08100C]"
           >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="contact-name" className="block font-mono text-xs text-zinc-400">
-                  Full Name *
+            <div className="flex items-center justify-between border-b border-[#1B3627] bg-[#0C1812] px-4 py-2 font-mono text-[10px] text-[#6EE7B7]">
+              <span>./send_message.sh</span>
+              <span className="text-[#4ADE80]">[stdin]</span>
+            </div>
+
+            <div className="p-6">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="contact-name" className="block font-mono text-xs text-[#6EE7B7]">
+                    Full Name *
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Anika Kumar"
+                    aria-invalid={Boolean(errors.name)}
+                    className="mt-1.5 min-h-[44px] w-full border border-[#1B3627] bg-[#040806] px-3.5 py-2.5 font-mono text-base text-[#ECFDF5] placeholder:text-[#6EE7B7]/35 focus:border-[#22C55E] focus:outline-none sm:text-sm"
+                  />
+                  {errors.name && (
+                    <p className="mt-1 font-mono text-xs text-rose-400">{errors.name}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="contact-email" className="block font-mono text-xs text-[#6EE7B7]">
+                    Email Address *
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="anika@company.com"
+                    aria-invalid={Boolean(errors.email)}
+                    className="mt-1.5 min-h-[44px] w-full border border-[#1B3627] bg-[#040806] px-3.5 py-2.5 font-mono text-base text-[#ECFDF5] placeholder:text-[#6EE7B7]/35 focus:border-[#22C55E] focus:outline-none sm:text-sm"
+                  />
+                  {errors.email && (
+                    <p className="mt-1 font-mono text-xs text-rose-400">{errors.email}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <label htmlFor="contact-message" className="block font-mono text-xs text-[#6EE7B7]">
+                  Project Details *
                 </label>
-                <input
-                  id="contact-name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Anika Kumar"
-                  aria-invalid={Boolean(errors.name)}
-                  className="mt-1.5 w-full border border-zinc-800 bg-[#050505] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#F2B705] focus:outline-none"
+                <textarea
+                  id="contact-message"
+                  rows={4}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Tell me about your ML use case, timeline, and goals..."
+                  aria-invalid={Boolean(errors.message)}
+                  className="mt-1.5 w-full border border-[#1B3627] bg-[#040806] px-3.5 py-2.5 font-mono text-base text-[#ECFDF5] placeholder:text-[#6EE7B7]/35 focus:border-[#22C55E] focus:outline-none sm:text-sm"
                 />
-                {errors.name && (
-                  <p className="mt-1 font-mono text-xs text-rose-400">{errors.name}</p>
+                {errors.message && (
+                  <p className="mt-1 font-mono text-xs text-rose-400">{errors.message}</p>
                 )}
               </div>
 
-              <div>
-                <label htmlFor="contact-email" className="block font-mono text-xs text-zinc-400">
-                  Email Address *
-                </label>
-                <input
-                  id="contact-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="anika@company.com"
-                  aria-invalid={Boolean(errors.email)}
-                  className="mt-1.5 w-full border border-zinc-800 bg-[#050505] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#F2B705] focus:outline-none"
-                />
-                {errors.email && (
-                  <p className="mt-1 font-mono text-xs text-rose-400">{errors.email}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <label htmlFor="contact-message" className="block font-mono text-xs text-zinc-400">
-                Project Details *
-              </label>
-              <textarea
-                id="contact-message"
-                rows={4}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Tell me about your ML use case, timeline, and goals..."
-                aria-invalid={Boolean(errors.message)}
-                className="mt-1.5 w-full border border-zinc-800 bg-[#050505] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#F2B705] focus:outline-none"
-              />
-              {errors.message && (
-                <p className="mt-1 font-mono text-xs text-rose-400">{errors.message}</p>
-              )}
-            </div>
-
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <button
-                type="submit"
-                disabled={submitState === 'submitting'}
-                className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap bg-[#F2B705] px-6 py-3 text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-[#facc15] disabled:opacity-60"
-              >
-                <Send className="h-3.5 w-3.5" />
-                {submitState === 'submitting' ? 'Sending...' : 'Send Message'}
-              </button>
-
-              {feedback && (
-                <p
-                  role="status"
-                  className={`font-mono text-xs ${
-                    submitState === 'success' ? 'text-emerald-400' : 'text-rose-400'
-                  }`}
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                  type="submit"
+                  disabled={submitState === 'submitting'}
+                  className="inline-flex min-h-[46px] touch-manipulation shrink-0 items-center justify-center gap-2 whitespace-nowrap bg-[#22C55E] px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[#040806] transition-colors hover:bg-[#4ADE80] disabled:opacity-60"
                 >
-                  {feedback}
-                </p>
-              )}
+                  <Send className="h-3.5 w-3.5" />
+                  {submitState === 'submitting' ? 'Transmitting...' : '$ ./send_message'}
+                </button>
+
+                {feedback && (
+                  <p
+                    role="status"
+                    className={`font-mono text-xs ${
+                      submitState === 'success' ? 'text-[#4ADE80]' : 'text-rose-400'
+                    }`}
+                  >
+                    {feedback}
+                  </p>
+                )}
+              </div>
             </div>
           </form>
         </BlueprintNode>

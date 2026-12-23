@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { project3DPoint } from '../utils/scroll3dMath';
 
 interface StarNode {
@@ -8,13 +9,15 @@ interface StarNode {
   color: string;
 }
 
-const STAR_COUNT = 85;
-const STAR_COLORS = ['#FAFAFA', '#F2B705', '#38BDF8'];
+const STAR_COUNT = 75;
+const STAR_COLORS = ['#4ADE80', '#22D3EE', '#FACC15'];
 
 export function SpatialDepthBackdrop() {
+  const { performanceTier } = useBlueprintBuild();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    if (performanceTier === 'lite') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -51,8 +54,8 @@ export function SpatialDepthBackdrop() {
       const cx = width / 2;
       const cy = height / 2;
 
-      // Subtle 3D horizon depth lines on the floor plane
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+      // Subtle 3D phosphor-green horizon depth lines
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.08)';
       ctx.lineWidth = 1;
       for (let gx = -600; gx <= 600; gx += 200) {
         const p1 = project3DPoint(gx, 320, -100, rotX, rotY, 520, cx, cy);
@@ -72,7 +75,7 @@ export function SpatialDepthBackdrop() {
         if (proj.sx < -20 || proj.sx > width + 20 || proj.sy < -20 || proj.sy > height + 20) {
           continue;
         }
-        const alpha = Math.max(0.06, Math.min(0.45, (1 - z / 800) * 0.45));
+        const alpha = Math.max(0.06, Math.min(0.42, (1 - z / 800) * 0.42));
         const size = Math.max(1, Math.min(2.6, proj.scale * 1.5));
         ctx.fillStyle = s.color;
         ctx.globalAlpha = alpha;
@@ -100,7 +103,11 @@ export function SpatialDepthBackdrop() {
       window.removeEventListener('scroll', scheduleRender);
       window.removeEventListener('resize', handleResize);
     };
-  }, []);
+  }, [performanceTier]);
+
+  if (performanceTier === 'lite') {
+    return null;
+  }
 
   return (
     <canvas

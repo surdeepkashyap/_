@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { TECH_CATEGORIES } from '../data/portfolioData';
 import { computeHorizontalScrubOffset } from '../utils/scroll3dMath';
 import { BlueprintNode } from './BlueprintNode';
@@ -10,20 +11,13 @@ interface TechStackSectionProps {
 }
 
 export function TechStackSection({ selectedTech, onSelectTech }: TechStackSectionProps) {
+  const { performanceTier } = useBlueprintBuild();
+  const disableScrollTransform = performanceTier === 'lite';
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0.5);
-  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion) return;
+    if (disableScrollTransform) return;
 
     const update = () => {
       const el = sectionRef.current;
@@ -50,7 +44,7 @@ export function TechStackSection({ selectedTech, onSelectTech }: TechStackSectio
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', update);
     };
-  }, [reducedMotion]);
+  }, [disableScrollTransform]);
 
   const activeItem = TECH_CATEGORIES.flatMap((c) => c.items).find(
     (item) => item.name === selectedTech
@@ -64,25 +58,28 @@ export function TechStackSection({ selectedTech, onSelectTech }: TechStackSectio
     <section
       id="stack"
       ref={sectionRef}
-      className="mx-auto max-w-[1200px] overflow-x-clip px-6 py-20"
+      className="mx-auto max-w-[1200px] overflow-x-clip px-4 py-16 sm:px-6 md:py-20"
     >
       <div className="mb-8">
         <BlueprintNode tag="h2" order={0} waveTotal={totalNodes}>
-          <h2 className="font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight text-zinc-100 sm:text-6xl">
-            WHAT I BUILD WITH
-          </h2>
+          <div>
+            <p className="font-mono text-xs text-[#4ADE80]">$ ./inspect_stack.sh</p>
+            <h2 className="mt-2 font-mono text-3xl font-extrabold tracking-tight text-[#ECFDF5] sm:text-4xl">
+              WHAT I BUILD WITH
+            </h2>
+          </div>
         </BlueprintNode>
         <BlueprintNode tag="p" order={1} waveTotal={totalNodes} className="mt-2">
-          <p className="text-sm text-zinc-400">
-            Select any tool below to inspect where I use it and filter matching projects.
+          <p className="font-mono text-xs text-[#6EE7B7]/85 sm:text-sm">
+            Tap or click any tool below to inspect where I use it and filter matching projects.
           </p>
         </BlueprintNode>
       </div>
 
-      <div className="divide-y divide-zinc-800 border-y border-zinc-800">
+      <div className="divide-y divide-[#1B3627] border-y border-[#1B3627]">
         {TECH_CATEGORIES.map((category, rowIdx) => {
           const dir: 1 | -1 = rowIdx % 2 === 0 ? 1 : -1;
-          const shiftX = reducedMotion
+          const shiftX = disableScrollTransform
             ? 0
             : computeHorizontalScrubOffset(scrollProgress, dir, 36);
           const labelOrder = runningOrder++;
@@ -94,14 +91,14 @@ export function TechStackSection({ selectedTech, onSelectTech }: TechStackSectio
             >
               <div className="md:col-span-3">
                 <BlueprintNode tag="span" order={labelOrder} waveTotal={totalNodes}>
-                  <span className="font-mono text-xs font-medium text-zinc-400">
+                  <span className="font-mono text-xs font-semibold text-[#FACC15]">
                     {category.label}
                   </span>
                 </BlueprintNode>
               </div>
               <div
                 style={{
-                  transform: reducedMotion
+                  transform: disableScrollTransform
                     ? undefined
                     : `perspective(900px) translate3d(${shiftX}px, 0, 0)`,
                 }}
@@ -122,10 +119,10 @@ export function TechStackSection({ selectedTech, onSelectTech }: TechStackSectio
                         type="button"
                         onClick={() => onSelectTech(isSelected ? null : item.name)}
                         aria-pressed={isSelected}
-                        className={`shrink-0 whitespace-nowrap border px-4 py-2 font-[family-name:var(--font-display)] text-lg font-bold tracking-wider transition-colors ${
+                        className={`min-h-[42px] touch-manipulation shrink-0 whitespace-nowrap border px-3.5 py-2 font-mono text-xs font-bold tracking-wider transition-colors sm:text-sm ${
                           isSelected
-                            ? 'border-[#F2B705] bg-[#F2B705] text-black'
-                            : 'border-zinc-800 bg-[#0B0B0D] text-zinc-200 hover:border-zinc-600 hover:text-white'
+                            ? 'border-[#22C55E] bg-[#22C55E] text-[#040806]'
+                            : 'border-[#1B3627] bg-[#08100C] text-[#A7F3D0] hover:border-[#4ADE80] hover:text-[#ECFDF5]'
                         }`}
                       >
                         {item.name.toUpperCase()}
@@ -140,16 +137,16 @@ export function TechStackSection({ selectedTech, onSelectTech }: TechStackSectio
       </div>
 
       {activeItem && (
-        <div className="mt-6 flex flex-col justify-between gap-4 border border-zinc-800 bg-[#0B0B0D] p-5 sm:flex-row sm:items-center">
+        <div className="mt-6 flex flex-col justify-between gap-4 border border-[#1B3627] bg-[#08100C] p-5 sm:flex-row sm:items-center">
           <div>
-            <p className="font-mono text-xs text-[#F2B705]">
+            <p className="font-mono text-xs text-[#FACC15]">
               {activeItem.name} · {activeItem.years} production experience
             </p>
-            <p className="mt-1 text-sm text-zinc-200">{activeItem.role}</p>
+            <p className="mt-1 font-mono text-xs text-[#D1FAE5] sm:text-sm">{activeItem.role}</p>
           </div>
           <a
             href="#projects"
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap bg-[#F2B705] px-4 py-2 text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-[#facc15]"
+            className="inline-flex min-h-[44px] touch-manipulation shrink-0 items-center justify-center gap-1.5 whitespace-nowrap bg-[#22C55E] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#040806] transition-colors hover:bg-[#4ADE80]"
           >
             View Matching Projects
             <ArrowUpRight className="h-3.5 w-3.5" />

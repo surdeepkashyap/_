@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { TIMELINE_MILESTONES } from '../data/portfolioData';
 import { computeCardHingeTransform } from '../utils/scroll3dMath';
 import { BlueprintNode } from './BlueprintNode';
@@ -10,6 +11,7 @@ function HingeTimelineRow({
   description,
   detail,
   isExpanded,
+  disable3D,
   onToggle,
 }: {
   year: string;
@@ -17,14 +19,14 @@ function HingeTimelineRow({
   description: string;
   detail: string;
   isExpanded: boolean;
+  disable3D: boolean;
   onToggle: () => void;
 }) {
   const rowRef = useRef<HTMLDivElement | null>(null);
   const [hinge, setHinge] = useState({ rotateX: 0, translateZ: 0, opacity: 1 });
 
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
+    if (disable3D) return;
 
     const update = () => {
       const el = rowRef.current;
@@ -52,40 +54,44 @@ function HingeTimelineRow({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', update);
     };
-  }, []);
+  }, [disable3D]);
 
   return (
     <div
       ref={rowRef}
-      style={{
-        transform: `perspective(900px) rotateX(${hinge.rotateX}deg) translateZ(${hinge.translateZ}px)`,
-        opacity: hinge.opacity,
-      }}
+      style={
+        disable3D
+          ? undefined
+          : {
+              transform: `perspective(900px) rotateX(${hinge.rotateX}deg) translateZ(${hinge.translateZ}px)`,
+              opacity: hinge.opacity,
+            }
+      }
       className="py-4 transition-transform duration-100"
     >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isExpanded}
-        className="flex w-full items-center justify-between gap-4 text-left transition-colors hover:text-[#F2B705]"
+        className="flex min-h-[48px] w-full touch-manipulation items-center justify-between gap-4 text-left transition-colors hover:text-[#4ADE80]"
       >
-        <div className="flex items-baseline gap-6">
-          <span className="font-[family-name:var(--font-display)] text-3xl font-extrabold tabular-nums text-[#F2B705] sm:text-4xl">
-            {year}
+        <div className="flex items-baseline gap-4 sm:gap-6">
+          <span className="font-mono text-xl font-extrabold tabular-nums text-[#FACC15] sm:text-2xl">
+            [{year}]
           </span>
           <div>
-            <p className="text-sm font-semibold text-zinc-100">{title}</p>
-            <p className="mt-0.5 text-xs text-zinc-400">{description}</p>
+            <p className="font-mono text-sm font-bold text-[#ECFDF5]">{title}</p>
+            <p className="mt-0.5 font-mono text-xs text-[#6EE7B7]/85">{description}</p>
           </div>
         </div>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-200 ${
-            isExpanded ? 'rotate-180 text-[#F2B705]' : ''
+          className={`h-4 w-4 shrink-0 text-[#6EE7B7] transition-transform duration-200 ${
+            isExpanded ? 'rotate-180 text-[#4ADE80]' : ''
           }`}
         />
       </button>
       {isExpanded && (
-        <div className="mt-3 pl-[4.5rem] pr-6 font-mono text-xs leading-relaxed text-zinc-400">
+        <div className="mt-3 border-l-2 border-[#22C55E] pl-4 pr-2 font-mono text-xs leading-relaxed text-[#A7F3D0] sm:ml-[5.25rem]">
           {detail}
         </div>
       )}
@@ -94,20 +100,24 @@ function HingeTimelineRow({
 }
 
 export function JourneySection() {
+  const { performanceTier, isTouch } = useBlueprintBuild();
+  const disable3D = performanceTier === 'lite' || isTouch;
   const [activeYear, setActiveYear] = useState<string>('2026');
 
   return (
-    <section id="journey" className="mx-auto max-w-[1200px] px-6 py-20">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-        {/* Left Column: Sticky Narrative + Signature Highlighted Statement */}
+    <section id="journey" className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 md:py-20">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
           <BlueprintNode tag="h2" order={0} waveTotal={10}>
-            <h2 className="font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight text-zinc-100 sm:text-6xl">
-              HOW I GOT HERE
-            </h2>
+            <div>
+              <p className="font-mono text-xs text-[#4ADE80]">$ cat ./journey.log</p>
+              <h2 className="mt-2 font-mono text-3xl font-extrabold tracking-tight text-[#ECFDF5] sm:text-4xl">
+                HOW I GOT HERE
+              </h2>
+            </div>
           </BlueprintNode>
 
-          <div className="mt-6 space-y-4 text-sm leading-relaxed text-zinc-300">
+          <div className="mt-5 space-y-4 font-mono text-xs leading-relaxed text-[#A7F3D0]/90 sm:text-sm">
             <BlueprintNode tag="p" order={1} waveTotal={10}>
               <p>
                 I&apos;m an AI/ML Engineer focused on turning deep learning research into dependable
@@ -126,9 +136,9 @@ export function JourneySection() {
           </div>
 
           <BlueprintNode tag="blockquote" order={3} waveTotal={10} flashYellow className="mt-8">
-            <blockquote className="border border-zinc-800 bg-[#0B0B0D] p-5 text-base font-semibold leading-snug text-zinc-100">
-              If a model can&apos;t{' '}
-              <span className="bg-[#F2B705] px-1.5 py-0.5 text-black">
+            <blockquote className="border border-[#1B3627] bg-[#08100C] p-5 font-mono text-sm font-semibold leading-snug text-[#ECFDF5] sm:text-base">
+              &gt; If a model can&apos;t{' '}
+              <span className="bg-[#22C55E] px-1.5 py-0.5 text-[#040806]">
                 run reliably in production
               </span>
               , I haven&apos;t finished building it.
@@ -136,8 +146,7 @@ export function JourneySection() {
           </BlueprintNode>
         </div>
 
-        {/* Right Column: 3D Scroll-Hinge Timeline Rows with Granular Wireframes */}
-        <div className="divide-y divide-zinc-800 border-y border-zinc-800 lg:col-span-7">
+        <div className="divide-y divide-[#1B3627] border-y border-[#1B3627] lg:col-span-7">
           {TIMELINE_MILESTONES.map((item, idx) => {
             const isExpanded = activeYear === item.year;
             return (
@@ -148,6 +157,7 @@ export function JourneySection() {
                   description={item.description}
                   detail={item.detail}
                   isExpanded={isExpanded}
+                  disable3D={disable3D}
                   onToggle={() => setActiveYear(isExpanded ? '' : item.year)}
                 />
               </BlueprintNode>

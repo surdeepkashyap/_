@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { computeParallaxTransform } from '../utils/scroll3dMath';
 
 interface ParallaxTiltCardProps {
@@ -12,21 +13,14 @@ export function ParallaxTiltCard({
   className = '',
   children,
 }: ParallaxTiltCardProps) {
+  const { performanceTier, isTouch } = useBlueprintBuild();
+  const disable3D = performanceTier === 'lite' || isTouch;
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [scrollStyle, setScrollStyle] = useState({ translateY: 0, rotateX: 0, scale: 1 });
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, active: false });
-  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion) return;
+    if (disable3D) return;
 
     const update = () => {
       const el = cardRef.current;
@@ -35,8 +29,7 @@ export function ParallaxTiltCard({
       const vh = window.innerHeight || 900;
       const center = rect.top + rect.height / 2;
       const progress = 1 - center / vh;
-      const next = computeParallaxTransform(progress, depth, 5);
-      setScrollStyle(next);
+      setScrollStyle(computeParallaxTransform(progress, depth, 5));
     };
 
     let rafId = 0;
@@ -56,10 +49,10 @@ export function ParallaxTiltCard({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', update);
     };
-  }, [depth, reducedMotion]);
+  }, [depth, disable3D]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (reducedMotion) return;
+    if (disable3D) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width - 0.5;
     const py = (e.clientY - rect.top) / rect.height - 0.5;
@@ -71,10 +64,11 @@ export function ParallaxTiltCard({
   };
 
   const handleMouseLeave = () => {
+    if (disable3D) return;
     setTilt({ rx: 0, ry: 0, active: false });
   };
 
-  const combinedTransform = reducedMotion
+  const combinedTransform = disable3D
     ? undefined
     : `perspective(1000px) translate3d(0, ${scrollStyle.translateY}px, 0) rotateX(${
         tilt.active ? tilt.rx : scrollStyle.rotateX
@@ -87,8 +81,12 @@ export function ParallaxTiltCard({
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{ transform: combinedTransform, willChange: reducedMotion ? undefined : 'transform' }}
-      className={`transition-transform duration-200 ease-out ${className}`}
+      style={
+        disable3D
+          ? undefined
+          : { transform: combinedTransform, willChange: 'transform' }
+      }
+      className={disable3D ? className : `transition-transform duration-200 ease-out ${className}`}
     >
       {children}
     </div>

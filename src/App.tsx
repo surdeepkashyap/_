@@ -18,6 +18,8 @@ import { SpatialDepthBackdrop } from './components/SpatialDepthBackdrop';
 import { TechStackSection } from './components/TechStackSection';
 import { TestimonialsSection } from './components/TestimonialsSection';
 
+import { readWindowPerformanceProfile } from './utils/deviceProfile';
+
 export function App() {
   const skipIntro = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -25,7 +27,9 @@ export function App() {
   }, []);
 
   const [buildKey, setBuildKey] = useState(1);
-  const [introComplete, setIntroComplete] = useState(skipIntro);
+  const [introComplete, setIntroComplete] = useState(
+    () => skipIntro || readWindowPerformanceProfile().tier === 'lite'
+  );
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
@@ -47,7 +51,7 @@ export function App() {
       onBuildComplete={handleBuildComplete}
     >
       <div
-        className="relative min-h-screen text-zinc-100"
+        className="relative min-h-screen text-[#D1FAE5]"
         data-build-state={introComplete ? 'built' : 'building'}
       >
         <SpatialDepthBackdrop />
@@ -83,14 +87,14 @@ export function App() {
           <ParticleFinaleSection />
         </main>
 
-        <footer className="relative z-10 border-t border-zinc-800/80 bg-[#050505] py-8">
-          <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-6 text-xs text-zinc-500 sm:flex-row">
+        <footer className="relative z-10 border-t border-[#1B3627] bg-[#040806] py-8">
+          <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 font-mono text-xs text-[#6EE7B7]/75 sm:flex-row sm:px-6">
             <p>&copy; {new Date().getFullYear()} Surdeep Kashyap Panda. All rights reserved.</p>
             <a
               href="#about"
-              className="font-mono text-zinc-400 transition-colors hover:text-[#F2B705]"
+              className="inline-flex min-h-[36px] touch-manipulation items-center font-mono text-[#4ADE80] transition-colors hover:text-[#FACC15]"
             >
-              Back to top
+              $ cd ~/top
             </a>
           </div>
         </footer>
