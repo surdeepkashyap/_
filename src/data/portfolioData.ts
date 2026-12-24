@@ -37,6 +37,7 @@ export interface TechCategory {
     name: string;
     role: string;
     years: string;
+    proficiency: number;
   }[];
 }
 
@@ -289,31 +290,31 @@ export const TECH_CATEGORIES: TechCategory[] = [
   {
     label: 'ML & Deep Learning',
     items: [
-      { name: 'Python', role: 'Primary modeling, data & service language', years: '4+ yrs' },
-      { name: 'PyTorch', role: 'Custom architectures, vision & fine-tuning', years: '3+ yrs' },
-      { name: 'TensorFlow', role: 'Production neural pipelines & serving', years: '3 yrs' },
-      { name: 'Transformers', role: 'BERT, encoder fine-tuning & NLP triage', years: '2+ yrs' },
-      { name: 'Scikit-learn', role: 'Tabular baselines, calibration & metrics', years: '4+ yrs' },
-      { name: 'Computer Vision', role: 'ResNet classifiers & spatial pipelines', years: '3 yrs' },
-      { name: 'LangChain', role: 'RAG orchestration & tool-use workflows', years: '2 yrs' },
+      { name: 'Python', role: 'Primary modeling, data & service language', years: '4+ yrs', proficiency: 96 },
+      { name: 'PyTorch', role: 'Custom architectures, vision & fine-tuning', years: '3+ yrs', proficiency: 94 },
+      { name: 'TensorFlow', role: 'Production neural pipelines & serving', years: '3 yrs', proficiency: 84 },
+      { name: 'Transformers', role: 'BERT, encoder fine-tuning & NLP triage', years: '2+ yrs', proficiency: 90 },
+      { name: 'Scikit-learn', role: 'Tabular baselines, calibration & metrics', years: '4+ yrs', proficiency: 92 },
+      { name: 'Computer Vision', role: 'ResNet classifiers & spatial pipelines', years: '3 yrs', proficiency: 87 },
+      { name: 'LangChain', role: 'RAG orchestration & tool-use workflows', years: '2 yrs', proficiency: 82 },
     ],
   },
   {
     label: 'Backend & MLOps',
     items: [
-      { name: 'FastAPI', role: 'Async low-latency inference microservices', years: '3 yrs' },
-      { name: 'Docker', role: 'Reproducible model training & serving images', years: '3 yrs' },
-      { name: 'MLOps', role: 'Drift monitoring, CI/CD & model registries', years: '2+ yrs' },
-      { name: 'AWS', role: 'ECS, S3 model artifacts & GPU inference', years: '2+ yrs' },
-      { name: 'Streamlit', role: 'Rapid interactive ML demos & inspection tools', years: '3 yrs' },
+      { name: 'FastAPI', role: 'Async low-latency inference microservices', years: '3 yrs', proficiency: 91 },
+      { name: 'Docker', role: 'Reproducible model training & serving images', years: '3 yrs', proficiency: 86 },
+      { name: 'MLOps', role: 'Drift monitoring, CI/CD & model registries', years: '2+ yrs', proficiency: 85 },
+      { name: 'AWS', role: 'ECS, S3 model artifacts & GPU inference', years: '2+ yrs', proficiency: 79 },
+      { name: 'Streamlit', role: 'Rapid interactive ML demos & inspection tools', years: '3 yrs', proficiency: 83 },
     ],
   },
   {
     label: 'Data & Tooling',
     items: [
-      { name: 'Pandas', role: 'Vectorized ETL & rolling time-series features', years: '4+ yrs' },
-      { name: 'ChromaDB', role: 'Dense vector indexing for RAG retrieval', years: '2 yrs' },
-      { name: 'Git', role: 'Versioned experiments & collaborative shipping', years: '4+ yrs' },
+      { name: 'Pandas', role: 'Vectorized ETL & rolling time-series features', years: '4+ yrs', proficiency: 93 },
+      { name: 'ChromaDB', role: 'Dense vector indexing for RAG retrieval', years: '2 yrs', proficiency: 80 },
+      { name: 'Git', role: 'Versioned experiments & collaborative shipping', years: '4+ yrs', proficiency: 90 },
     ],
   },
 ];

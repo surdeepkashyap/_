@@ -24,35 +24,21 @@ interface Drone {
   vy: number;
   angle: number;
   color: string;
-  trail: { x: number; y: number }[];
   orbitOffset: number;
   ringRadius: number;
 }
 
-interface Spark {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  color: string;
-}
-
 const DRONE_COLORS = [
-  '#C678DD',
   '#61AFEF',
-  '#98C379',
-  '#E5C07B',
-  '#56B6C2',
-  '#E06C75',
-  '#E6EDF3',
-  '#C678DD',
+  '#C9D1D9',
+  '#8B949E',
   '#61AFEF',
-  '#98C379',
-  '#E5C07B',
-  '#56B6C2',
+  '#C9D1D9',
+  '#8B949E',
   '#61AFEF',
-  '#E6EDF3',
+  '#C9D1D9',
+  '#8B949E',
+  '#61AFEF',
 ];
 
 export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlayProps) {
@@ -102,12 +88,10 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
       vy: (Math.random() - 0.5) * 4,
       angle: 0,
       color,
-      trail: [],
       orbitOffset: (index / DRONE_COLORS.length) * Math.PI * 2,
-      ringRadius: 34 + (index % 3) * 26,
+      ringRadius: 34 + (index % 3) * 24,
     }));
 
-    const sparks: Spark[] = [];
     let pointerX = width * 0.58;
     let pointerY = height * 0.38;
     let hasPointer = false;
@@ -127,31 +111,20 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
       ctx.rotate(d.angle);
       ctx.scale(scale, scale);
 
-      // Exhaust glow
+      // Clean minimal pointer cursor — no exhaust or tail
+      ctx.globalAlpha = 0.92;
       ctx.fillStyle = d.color;
-      ctx.globalAlpha = 0.88;
       ctx.beginPath();
-      ctx.moveTo(-8, -2.2);
-      ctx.lineTo(-14 - Math.random() * 4, 0);
-      ctx.lineTo(-8, 2.2);
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-6, -4.5);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-6, 4.5);
       ctx.closePath();
       ctx.fill();
 
-      // Sleek ship chassis matching video
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = d.color;
-      ctx.beginPath();
-      ctx.moveTo(8.5, 0);
-      ctx.lineTo(-6.5, -5);
-      ctx.lineTo(-3.5, 0);
-      ctx.lineTo(-6.5, 5);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#0D1117';
-      ctx.beginPath();
-      ctx.arc(1.5, 0, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.strokeStyle = '#0D1117';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
 
       ctx.restore();
     };
@@ -184,7 +157,7 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
         ctx.fillRect(cx - 18, cy - 18, 36, 36);
         ctx.strokeRect(cx - 18, cy - 18, 36, 36);
 
-        ctx.fillStyle = '#C678DD';
+        ctx.fillStyle = '#61AFEF';
         ctx.font = '600 11px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -255,69 +228,22 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
         d.y += d.vy;
         d.angle = Math.atan2(d.vy, d.vx);
 
-        d.trail.push({ x: d.x, y: d.y });
-        if (d.trail.length > (targets.length > 0 ? 12 : 8)) {
-          d.trail.shift();
-        }
-
-        // Draw flight trail
-        if (d.trail.length > 1) {
-          ctx.beginPath();
-          ctx.moveTo(d.trail[0].x, d.trail[0].y);
-          for (let i = 1; i < d.trail.length; i++) {
-            ctx.lineTo(d.trail[i].x, d.trail[i].y);
-          }
-          ctx.strokeStyle = d.color;
-          ctx.globalAlpha = targets.length > 0 ? 0.5 : 0.22;
-          ctx.lineWidth = targets.length > 0 ? 1.8 : 1.3;
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
-
-        // Draw subtle laser weld beam when snapping near active wireframe box
-        if (targetForBeam && Math.hypot(dx, dy) < 110 && idx % 2 === 0) {
+        // Subtle monochrome target lock guide line while drawing an active blueprint box
+        if (targetForBeam && Math.hypot(dx, dy) < 110 && idx % 3 === 0) {
           ctx.beginPath();
           ctx.moveTo(d.x, d.y);
           ctx.lineTo(
             targetForBeam.left + targetForBeam.width * 0.5,
             targetForBeam.top + targetForBeam.height * 0.5
           );
-          ctx.strokeStyle = idx % 4 === 0 ? 'rgba(198, 120, 221, 0.36)' : 'rgba(97, 175, 239, 0.35)';
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(97, 175, 239, 0.24)';
+          ctx.lineWidth = 0.85;
           ctx.stroke();
         }
 
-        // Emit weld sparks near targets
-        if ((phase === 'booting' || targetForBeam) && Math.random() < 0.28 && sparks.length < 70) {
-          sparks.push({
-            x: d.x,
-            y: d.y,
-            vx: (Math.random() - 0.5) * 3.8,
-            vy: (Math.random() - 0.5) * 3.8,
-            life: 1,
-            color: d.color,
-          });
-        }
-
-        const scale = phase === 'booting' ? 0.9 + ((idx % 3) * 0.14) : 0.96;
+        const scale = phase === 'booting' ? 0.88 + (idx % 2) * 0.1 : 0.92;
         drawDroneShip(d, scale);
       });
-
-      // Render weld sparks
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.x += s.vx;
-        s.y += s.vy;
-        s.life -= 0.065;
-        if (s.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        ctx.fillStyle = s.color;
-        ctx.globalAlpha = s.life;
-        ctx.fillRect(s.x, s.y, 2, 2);
-        ctx.globalAlpha = 1;
-      }
 
       frameId = window.requestAnimationFrame(render);
     };

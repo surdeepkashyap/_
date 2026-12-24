@@ -89,17 +89,141 @@
   animation: rect-drag-open 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes schematic-dash-flow {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.schematic-flow {
+  animation: schematic-dash-flow 1.2s linear infinite;
+}
+
+@keyframes schematic-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.schematic-pulse {
+  animation: schematic-pulse-soft 2.2s ease-in-out infinite;
+}
+
+@keyframes schematic-scan-y {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translateY(72px);
+    opacity: 0.95;
+  }
+}
+
+.schematic-scan {
+  animation: schematic-scan-y 2.8s ease-in-out infinite;
+}
+
+@keyframes schematic-ecg-draw {
+  0% {
+    stroke-dashoffset: 380;
+    opacity: 0.35;
+  }
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -380;
+    opacity: 0.4;
+  }
+}
+
+.schematic-ecg {
+  stroke-dasharray: 380;
+  animation: schematic-ecg-draw 3.4s linear infinite;
+}
+
+@keyframes schematic-radar-sweep {
+  0% {
+    transform: rotate(-72deg);
+  }
+  50% {
+    transform: rotate(72deg);
+  }
+  100% {
+    transform: rotate(-72deg);
+  }
+}
+
+.schematic-radar-arm {
+  transform-box: view-box;
+  transform-origin: 160px 110px;
+  animation: schematic-radar-sweep 3.8s ease-in-out infinite;
+}
+
+@keyframes schematic-bar-breathe {
+  0%,
+  100% {
+    transform: scaleY(0.92);
+  }
+  50% {
+    transform: scaleY(1.06);
+  }
+}
+
+.schematic-bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: schematic-bar-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes portrait-scan-line {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.portrait-scan-overlay {
+  animation: portrait-scan-line 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .terminal-cursor,
   .blueprint-scanline,
-  .blueprint-drag-rect {
+  .blueprint-drag-rect,
+  .schematic-flow,
+  .schematic-pulse,
+  .schematic-scan,
+  .schematic-ecg,
+  .schematic-radar-arm,
+  .schematic-bar,
+  .portrait-scan-overlay {
     animation: none;
   }
   .blueprint-scanline,
-  .blueprint-drag-rect {
+  .blueprint-drag-rect,
+  .portrait-scan-overlay {
     opacity: 0;
   }
 }

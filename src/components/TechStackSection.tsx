@@ -4,6 +4,7 @@ import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { TECH_CATEGORIES } from '../data/portfolioData';
 import { computeHorizontalScrubOffset } from '../utils/scroll3dMath';
 import { BlueprintNode } from './BlueprintNode';
+import { SkillProficiencyMatrix } from './SkillProficiencyMatrix';
 import { SyntaxText } from './SyntaxText';
 
 interface TechStackSectionProps {
@@ -168,6 +169,10 @@ export function TechStackSection({ selectedTech, onSelectTech }: TechStackSectio
           </a>
         </div>
       )}
+
+      <BlueprintNode tag="figure" order={totalNodes} waveTotal={totalNodes + 1} typeText={false}>
+        <SkillProficiencyMatrix selectedTech={selectedTech} onSelectTech={onSelectTech} />
+      </BlueprintNode>
     </section>
   );
 }

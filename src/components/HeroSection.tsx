@@ -211,15 +211,23 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
           className="flex flex-col items-center justify-center py-2 lg:col-span-3"
         >
           <BlueprintNode tag="img" shape="circle" order={7} waveTotal={14} waitForBoot typeText={false}>
-            <div className="relative h-44 w-44 overflow-hidden rounded-full border-2 border-[#61AFEF]/85 bg-[#11161F] shadow-[0_0_32px_rgba(97,175,239,0.16)] sm:h-52 sm:w-52">
+            <div className="group relative h-44 w-44 overflow-hidden rounded-full border-2 border-[#61AFEF]/85 bg-[#11161F] shadow-[0_0_32px_rgba(97,175,239,0.16)] sm:h-52 sm:w-52">
               {!photoError ? (
-                <img
-                  src={`${import.meta.env.BASE_URL}photo.jpg`}
-                  alt="Portrait of Surdeep Kashyap Panda"
-                  referrerPolicy="no-referrer"
-                  onError={() => setPhotoError(true)}
-                  className="h-full w-full object-cover"
-                />
+                <>
+                  <img
+                    src={`${import.meta.env.BASE_URL}photo.jpg`}
+                    alt="Portrait of Surdeep Kashyap Panda"
+                    referrerPolicy="no-referrer"
+                    onError={() => setPhotoError(true)}
+                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                  />
+                  {!liteMode && (
+                    <span
+                      aria-hidden="true"
+                      className="portrait-scan-overlay pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-transparent via-[#61AFEF]/20 to-transparent"
+                    />
+                  )}
+                </>
               ) : (
                 <div className="flex h-full w-full items-center justify-center font-mono text-3xl font-bold text-[#61AFEF]">
                   SP
