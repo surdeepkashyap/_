@@ -15,6 +15,7 @@ export interface PerformanceProfile {
   isTouch: boolean;
   isMobileViewport: boolean;
   isLowEndHardware: boolean;
+  reducedMotion: boolean;
 }
 
 const MOBILE_UA_RE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i;
@@ -48,6 +49,7 @@ export function detectPerformanceProfile(signals: DeviceSignals): PerformancePro
     isTouch,
     isMobileViewport,
     isLowEndHardware,
+    reducedMotion: signals.reducedMotion,
   };
 }
 
@@ -58,6 +60,7 @@ export function readWindowPerformanceProfile(): PerformanceProfile {
       isTouch: false,
       isMobileViewport: false,
       isLowEndHardware: false,
+      reducedMotion: false,
     };
   }
 

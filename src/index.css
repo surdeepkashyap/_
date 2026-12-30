@@ -205,6 +205,148 @@
   animation: portrait-scan-line 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+/* ---------- reference DOM/SVG agent cursors (GPU translate3d, zero full-screen canvas) ---------- */
+.agent-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+  opacity: 0.72;
+  transition: opacity 0.25s ease;
+  z-index: 2;
+}
+
+.agent-cursor[data-mode="cross"],
+.agent-cursor[data-mode="ibeam"],
+.agent-cursor.is-clicking {
+  opacity: 1;
+}
+
+.agent-cursor svg {
+  position: absolute;
+  overflow: visible;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.72));
+}
+
+.agent-cursor .agent-arrow {
+  left: -2px;
+  top: -1px;
+  width: 16px;
+  height: 21px;
+}
+
+.agent-cursor .agent-cross,
+.agent-cursor .agent-ibeam {
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  display: none;
+}
+
+.agent-cursor[data-mode="cross"] .agent-arrow,
+.agent-cursor[data-mode="ibeam"] .agent-arrow {
+  display: none;
+}
+
+.agent-cursor[data-mode="cross"] .agent-cross {
+  display: block;
+}
+
+.agent-cursor[data-mode="ibeam"] .agent-ibeam {
+  display: block;
+}
+
+.agent-role-label {
+  position: absolute;
+  left: 12px;
+  top: 16px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 6px 2.5px;
+  border-radius: 3px 9px 9px 9px;
+  color: #0d1117;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.35s ease;
+}
+
+.agent-cursor[data-mode="cross"] .agent-role-label,
+.agent-cursor[data-mode="ibeam"] .agent-role-label {
+  left: 10px;
+  top: 10px;
+}
+
+.agent-stage-ring .agent-role-label {
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  .agent-cursor {
+    opacity: 0.62;
+  }
+  .agent-cursor .agent-arrow {
+    width: 13px;
+    height: 17px;
+  }
+  .agent-role-label {
+    display: none;
+  }
+}
+
+.agent-click-ring {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  opacity: 0;
+  transform: scale(0.2);
+}
+
+@keyframes agent-click-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.agent-cursor.is-clicking .agent-click-ring {
+  animation: agent-click-pulse 0.38s ease-out;
+}
+
+.wire-handle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background-color: #ffffff;
+  border: 1px solid #61afef;
+}
+
+.boot-scanline-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background-color: #61afef;
+  box-shadow: 0 0 30px 6px rgba(97, 175, 239, 0.55);
+  pointer-events: none;
+  will-change: transform;
+  z-index: 70;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -218,12 +360,15 @@
   .schematic-ecg,
   .schematic-radar-arm,
   .schematic-bar,
-  .portrait-scan-overlay {
+  .portrait-scan-overlay,
+  .agent-cursor.is-clicking .agent-click-ring {
     animation: none;
   }
   .blueprint-scanline,
   .blueprint-drag-rect,
-  .portrait-scan-overlay {
+  .portrait-scan-overlay,
+  .agent-cursor,
+  .boot-scanline-bar {
     opacity: 0;
   }
 }

@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MutableRefObject,
   type ReactNode,
 } from 'react';
 import type { TargetPoint } from '../utils/blueprintSequencer';
@@ -16,17 +17,33 @@ import {
 } from '../utils/deviceProfile';
 
 export type BootPhase = 'booting' | 'constructing' | 'ready';
+export type AgentCursorMode = 'arrow' | 'cross' | 'ibeam';
+
+export interface LiveCursorJob {
+  id: string;
+  x: number;
+  y: number;
+  mode: AgentCursorMode;
+  clickNonce: number;
+  updatedAt: number;
+}
 
 interface BlueprintBuildContextValue {
   buildKey: number;
   instant: boolean;
+  skipIntro: boolean;
+  reducedMotion: boolean;
   performanceTier: PerformanceTier;
   isTouch: boolean;
   isMobileViewport: boolean;
   bootPhase: BootPhase;
   activeTargets: TargetPoint[];
+  liveCursorsRef: MutableRefObject<Map<string, LiveCursorJob>>;
   registerTarget: (target: TargetPoint) => void;
   unregisterTarget: (id: string) => void;
+  updateLiveCursor: (id: string, x: number, y: number, mode: AgentCursorMode) => void;
+  triggerLiveClick: (id: string, x: number, y: number) => void;
+  clearLiveCursor: (id: string) => void;
 }
 
 const BlueprintBuildContext = createContext<BlueprintBuildContextValue | null>(null);
@@ -49,6 +66,8 @@ export function BlueprintBuildProvider({
     skipIntro || profile.tier === 'lite' ? 'ready' : 'booting'
   );
   const targetsMapRef = useRef<Map<string, TargetPoint>>(new Map());
+  const liveCursorsRef = useRef<Map<string, LiveCursorJob>>(new Map());
+  const clickCounterRef = useRef(0);
   const [activeTargets, setActiveTargets] = useState<TargetPoint[]>([]);
   const rafScheduledRef = useRef(false);
 
@@ -112,25 +131,65 @@ export function BlueprintBuildProvider({
       if (targetsMapRef.current.delete(id)) {
         flushTargets();
       }
+      liveCursorsRef.current.delete(id);
     },
     [flushTargets]
   );
+
+  const updateLiveCursor = useCallback(
+    (id: string, x: number, y: number, mode: AgentCursorMode) => {
+      const existing = liveCursorsRef.current.get(id);
+      liveCursorsRef.current.set(id, {
+        id,
+        x,
+        y,
+        mode,
+        clickNonce: existing?.clickNonce ?? 0,
+        updatedAt: typeof performance !== 'undefined' ? performance.now() : 0,
+      });
+    },
+    []
+  );
+
+  const triggerLiveClick = useCallback((id: string, x: number, y: number) => {
+    clickCounterRef.current += 1;
+    liveCursorsRef.current.set(id, {
+      id,
+      x,
+      y,
+      mode: 'arrow',
+      clickNonce: clickCounterRef.current,
+      updatedAt: typeof performance !== 'undefined' ? performance.now() : 0,
+    });
+  }, []);
+
+  const clearLiveCursor = useCallback((id: string) => {
+    liveCursorsRef.current.delete(id);
+  }, []);
 
   const value = useMemo(
     () => ({
       buildKey,
       instant,
+      skipIntro,
+      reducedMotion: profile.reducedMotion,
       performanceTier: profile.tier,
       isTouch: profile.isTouch,
       isMobileViewport: profile.isMobileViewport,
       bootPhase,
       activeTargets,
+      liveCursorsRef,
       registerTarget,
       unregisterTarget,
+      updateLiveCursor,
+      triggerLiveClick,
+      clearLiveCursor,
     }),
     [
       buildKey,
       instant,
+      skipIntro,
+      profile.reducedMotion,
       profile.tier,
       profile.isTouch,
       profile.isMobileViewport,
@@ -138,6 +197,9 @@ export function BlueprintBuildProvider({
       activeTargets,
       registerTarget,
       unregisterTarget,
+      updateLiveCursor,
+      triggerLiveClick,
+      clearLiveCursor,
     ]
   );
 

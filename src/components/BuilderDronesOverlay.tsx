@@ -1,57 +1,101 @@
-import { useEffect, useRef } from 'react';
-import { useBlueprintBuild } from '../context/BlueprintBuildContext';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBlueprintBuild, type AgentCursorMode } from '../context/BlueprintBuildContext';
 import {
-  computeBootScanlineY,
-  pickDroneTarget,
-  type TargetPoint,
-} from '../utils/blueprintSequencer';
+  computeFlightDurationMs,
+  computeIdleOrbitPoint,
+  computeRingPoint,
+  easeInOutCubic,
+  getAgentCountForTier,
+  pickNearestIdleAgentIndex,
+  quadraticBezierPoint,
+  type Point2D,
+} from '../utils/agentChoreography';
+import { computeBootScanlineY } from '../utils/blueprintSequencer';
 
-export interface BlueprintTargetRect {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+const AGENT_COLORS = ['#61AFEF', '#C9D1D9', '#8B949E', '#56B6C2', '#A5B4C8'];
+const AGENT_ROLES = ['layout', 'type', 'model', 'copy', 'motion', 'pixels'];
+
+interface ActiveFlight {
+  startX: number;
+  startY: number;
+  ctrlX: number;
+  ctrlY: number;
+  targetX: number;
+  targetY: number;
+  startTime: number;
+  durationMs: number;
 }
 
-interface BuilderDronesOverlayProps {
-  activeRect?: BlueprintTargetRect | null;
-}
-
-interface Drone {
+interface AgentState {
+  index: number;
   x: number;
   y: number;
   vx: number;
   vy: number;
-  angle: number;
-  color: string;
-  orbitOffset: number;
-  ringRadius: number;
+  phase: number;
+  radiusScale: number;
+  angularVel: number;
+  wanderTarget: Point2D | null;
+  wanderUntil: number;
+  mode: AgentCursorMode;
+  jobId: string | null;
+  lastClickNonce: number;
+  flight: ActiveFlight | null;
 }
 
-const DRONE_COLORS = [
-  '#61AFEF',
-  '#C9D1D9',
-  '#8B949E',
-  '#61AFEF',
-  '#C9D1D9',
-  '#8B949E',
-  '#61AFEF',
-  '#C9D1D9',
-  '#8B949E',
-  '#61AFEF',
-];
+function createInitialAgents(count: number, width: number, height: number): AgentState[] {
+  const cx = width * 0.5;
+  const cy = height * 0.5;
+  return Array.from({ length: count }, (_, index) => {
+    const spreadAngle = (index / Math.max(1, count)) * Math.PI * 2;
+    const spreadDist = 28 + (index % 4) * 20;
+    return {
+      index,
+      x: cx + Math.cos(spreadAngle) * spreadDist,
+      y: cy + Math.sin(spreadAngle) * spreadDist * 0.72,
+      vx: 0,
+      vy: 0,
+      phase: spreadAngle + (index % 3) * 0.45,
+      radiusScale: 0.78 + ((index * 17) % 10) * 0.05,
+      angularVel: (0.9 + ((index * 13) % 7) * 0.09) * (index % 2 === 0 ? 1 : -1),
+      wanderTarget: null,
+      wanderUntil: 0,
+      mode: 'arrow',
+      jobId: null,
+      lastClickNonce: 0,
+      flight: null,
+    };
+  });
+}
 
-export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlayProps) {
-  const { buildKey, instant, performanceTier, bootPhase, activeTargets } = useBlueprintBuild();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const targetsRef = useRef<TargetPoint[]>(activeTargets);
+function triggerClickAnimation(el: HTMLDivElement) {
+  el.classList.remove('is-clicking');
+  void el.offsetWidth;
+  el.classList.add('is-clicking');
+}
+
+export function BuilderDronesOverlay() {
+  const {
+    buildKey,
+    skipIntro,
+    reducedMotion,
+    performanceTier,
+    bootPhase,
+    liveCursorsRef,
+  } = useBlueprintBuild();
+
+  const agentCount = useMemo(
+    () => (skipIntro ? 0 : getAgentCountForTier(performanceTier, reducedMotion)),
+    [performanceTier, reducedMotion, skipIntro]
+  );
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const scanlineRef = useRef<HTMLDivElement | null>(null);
+  const agentElsRef = useRef<(HTMLDivElement | null)[]>([]);
   const bootPhaseRef = useRef(bootPhase);
   const bootStartRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0);
-  const activeRectRef = useRef<BlueprintTargetRect | null>(activeRect);
-
-  useEffect(() => {
-    targetsRef.current = activeTargets;
-  }, [activeTargets]);
+  const inContactRingRef = useRef(false);
+  const [inRing, setInRing] = useState(false);
 
   useEffect(() => {
     bootPhaseRef.current = bootPhase;
@@ -60,190 +104,228 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
     }
   }, [bootPhase, buildKey]);
 
+  // Observe #contact so idle agents smoothly switch to ring orbit around the CTA/heading
   useEffect(() => {
-    activeRectRef.current = activeRect;
-  }, [activeRect]);
+    if (agentCount === 0) return;
+    const contactEl = document.getElementById('contact');
+    if (!contactEl) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        inContactRingRef.current = visible;
+        setInRing(visible);
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(contactEl);
+    return () => observer.disconnect();
+  }, [agentCount]);
 
   useEffect(() => {
-    if (instant || performanceTier === 'lite') return;
+    if (agentCount === 0) return;
 
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    const agents = createInitialAgents(agentCount, width, height);
 
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
-
-    const handleResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+    const onResize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
     };
-    window.addEventListener('resize', handleResize);
-
-    const drones: Drone[] = DRONE_COLORS.map((color, index) => ({
-      x: width / 2 + Math.cos(index * 0.7) * 44,
-      y: height / 2 + Math.sin(index * 0.7) * 28,
-      vx: (Math.random() - 0.5) * 4,
-      vy: (Math.random() - 0.5) * 4,
-      angle: 0,
-      color,
-      orbitOffset: (index / DRONE_COLORS.length) * Math.PI * 2,
-      ringRadius: 34 + (index % 3) * 24,
-    }));
-
-    let pointerX = width * 0.58;
-    let pointerY = height * 0.38;
-    let hasPointer = false;
-
-    const onPointerMove = (e: MouseEvent) => {
-      pointerX = e.clientX;
-      pointerY = e.clientY;
-      hasPointer = true;
-    };
-    window.addEventListener('mousemove', onPointerMove, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
 
     let frameId = 0;
-
-    const drawDroneShip = (d: Drone, scale = 1) => {
-      ctx.save();
-      ctx.translate(d.x, d.y);
-      ctx.rotate(d.angle);
-      ctx.scale(scale, scale);
-
-      // Clean minimal pointer cursor — no exhaust or tail
-      ctx.globalAlpha = 0.92;
-      ctx.fillStyle = d.color;
-      ctx.beginPath();
-      ctx.moveTo(8, 0);
-      ctx.lineTo(-6, -4.5);
-      ctx.lineTo(-3, 0);
-      ctx.lineTo(-6, 4.5);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = '#0D1117';
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-
-      ctx.restore();
-    };
+    let lastTime = performance.now();
+    const assignedJobs = new Map<string, number>();
 
     const render = (now: number) => {
+      const dt = Math.min(50, Math.max(0, now - lastTime));
+      lastTime = now;
+
       const phase = bootPhaseRef.current;
-      const targets = targetsRef.current;
-      const fallbackRect = activeRectRef.current;
-      ctx.clearRect(0, 0, width, height);
+      const isBooting = phase === 'booting' && performanceTier === 'full';
 
-      if (phase === 'booting') {
-        const cx = width / 2;
-        const cy = height / 2 - 20;
-
-        const elapsedMs = Math.max(0, performance.now() - bootStartRef.current);
-        const beamY = computeBootScanlineY(height, elapsedMs, 900);
-        const beamGrad = ctx.createLinearGradient(0, beamY - 26, 0, beamY + 26);
-        beamGrad.addColorStop(0, 'rgba(97, 175, 239, 0)');
-        beamGrad.addColorStop(0.5, 'rgba(97, 175, 239, 0.55)');
-        beamGrad.addColorStop(1, 'rgba(97, 175, 239, 0)');
-        ctx.fillStyle = beamGrad;
-        ctx.fillRect(0, beamY - 26, width, 52);
-
-        ctx.fillStyle = '#61AFEF';
-        ctx.fillRect(0, beamY - 1.5, width, 3);
-
-        ctx.strokeStyle = 'rgba(97, 175, 239, 0.85)';
-        ctx.fillStyle = 'rgba(17, 22, 31, 0.94)';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(cx - 18, cy - 18, 36, 36);
-        ctx.strokeRect(cx - 18, cy - 18, 36, 36);
-
-        ctx.fillStyle = '#61AFEF';
-        ctx.font = '600 11px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('</>', cx, cy + 1);
+      // Top-to-bottom boot scanline beam (desktop full only — phones never get blocked)
+      const scanEl = scanlineRef.current;
+      if (scanEl) {
+        if (isBooting) {
+          const elapsed = Math.max(0, now - bootStartRef.current);
+          const beamY = computeBootScanlineY(height, elapsed, 900);
+          scanEl.style.opacity = '1';
+          scanEl.style.transform = `translate3d(0, ${beamY}px, 0)`;
+        } else {
+          scanEl.style.opacity = '0';
+        }
       }
 
-      drones.forEach((d, idx) => {
-        const t = now * 0.002 + d.orbitOffset;
-        let tx: number;
-        let ty: number;
-        let targetForBeam: TargetPoint | null = null;
-
-        if (phase === 'booting') {
-          const cx = width / 2;
-          const cy = height / 2 - 20;
-          const orbitSpeed = 2.6 + (idx % 3) * 0.6;
-          tx = cx + Math.cos(t * orbitSpeed) * (d.ringRadius * 1.45);
-          ty = cy + Math.sin(t * orbitSpeed) * (d.ringRadius * 0.82);
-        } else if (targets.length > 0) {
-          const target = pickDroneTarget(targets, idx);
-          if (target) {
-            targetForBeam = target;
-            const cornerAngle = t * 2.4;
-            tx =
-              target.left +
-              target.width * 0.5 +
-              Math.cos(cornerAngle) * Math.min(target.width * 0.48, 120);
-            ty =
-              target.top +
-              target.height * 0.5 +
-              Math.sin(cornerAngle) * Math.min(target.height * 0.48, 60);
-          } else {
-            tx = width * 0.5;
-            ty = height * 0.4;
+      // Clean up completed or stale live wireframe/typing jobs
+      const liveJobs = liveCursorsRef.current;
+      for (const [jobId, agentIdx] of Array.from(assignedJobs.entries())) {
+        const job = liveJobs.get(jobId);
+        if (!job || now - job.updatedAt > 900) {
+          const agent = agents[agentIdx];
+          if (agent && agent.jobId === jobId) {
+            agent.jobId = null;
+            agent.flight = null;
+            agent.mode = 'arrow';
           }
-        } else if (fallbackRect) {
-          tx =
-            fallbackRect.left +
-            fallbackRect.width / 2 +
-            Math.cos(t * 2) * (fallbackRect.width * 0.35);
-          ty =
-            fallbackRect.top +
-            fallbackRect.height / 2 +
-            Math.sin(t * 2) * Math.min(fallbackRect.height * 0.3, 120);
-        } else if (hasPointer && idx < 5) {
-          tx = pointerX + Math.cos(t * 1.2) * (75 + idx * 24);
-          ty = pointerY + Math.sin(t * 1.2) * (54 + idx * 18);
-        } else {
-          tx = width * (0.14 + 0.72 * ((Math.sin(t * 0.42 + idx * 0.9) + 1) / 2));
-          ty = height * (0.14 + 0.72 * ((Math.cos(t * 0.36 + idx * 1.4) + 1) / 2));
+          assignedJobs.delete(jobId);
         }
+      }
 
-        const dx = tx - d.x;
-        const dy = ty - d.y;
-        const accel = targets.length > 0 || phase === 'booting' ? 0.085 : 0.032;
-        const damping = targets.length > 0 ? 0.82 : 0.89;
-        d.vx = d.vx * damping + dx * accel;
-        d.vy = d.vy * damping + dy * accel;
+      // Assign unassigned live jobs to nearest idle agent (smooth quadratic Bezier flight)
+      if (!isBooting) {
+        for (const job of liveJobs.values()) {
+          if (assignedJobs.has(job.id)) continue;
+          if (now - job.updatedAt > 650) continue;
 
-        const speed = Math.hypot(d.vx, d.vy);
-        const maxSpeed = phase === 'booting' ? 14 : targets.length > 0 ? 22 : 7.5;
-        if (speed > maxSpeed) {
-          d.vx = (d.vx / speed) * maxSpeed;
-          d.vy = (d.vy / speed) * maxSpeed;
-        }
-
-        d.x += d.vx;
-        d.y += d.vy;
-        d.angle = Math.atan2(d.vy, d.vx);
-
-        // Subtle monochrome target lock guide line while drawing an active blueprint box
-        if (targetForBeam && Math.hypot(dx, dy) < 110 && idx % 3 === 0) {
-          ctx.beginPath();
-          ctx.moveTo(d.x, d.y);
-          ctx.lineTo(
-            targetForBeam.left + targetForBeam.width * 0.5,
-            targetForBeam.top + targetForBeam.height * 0.5
+          const nearestIdx = pickNearestIdleAgentIndex(
+            agents.map((a) => ({ x: a.x, y: a.y, idle: a.jobId === null })),
+            job.x,
+            job.y
           );
-          ctx.strokeStyle = 'rgba(97, 175, 239, 0.24)';
-          ctx.lineWidth = 0.85;
-          ctx.stroke();
+          if (nearestIdx < 0) break;
+
+          const agent = agents[nearestIdx];
+          const dx = job.x - agent.x;
+          const dy = job.y - agent.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const bend = (nearestIdx % 2 === 0 ? 1 : -1) * Math.min(110, dist * 0.28);
+          agent.jobId = job.id;
+          agent.vx = 0;
+          agent.vy = 0;
+          agent.flight = {
+            startX: agent.x,
+            startY: agent.y,
+            ctrlX: (agent.x + job.x) * 0.5 - (dy / dist) * bend,
+            ctrlY: (agent.y + job.y) * 0.5 + (dx / dist) * bend,
+            targetX: job.x,
+            targetY: job.y,
+            startTime: now,
+            durationMs: Math.min(340, computeFlightDurationMs(dist)),
+          };
+          assignedJobs.set(job.id, nearestIdx);
+        }
+      }
+
+      // Compute contact ring target rect once per frame when in contact section
+      let ringRect: { left: number; top: number; width: number; height: number } | null = null;
+      if (!isBooting && inContactRingRef.current) {
+        const contactHeading =
+          document.querySelector('#contact h2') ||
+          document.querySelector('#contact button[type="submit"]');
+        if (contactHeading) {
+          const r = contactHeading.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < height) {
+            ringRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+          }
+        }
+      }
+
+      for (let i = 0; i < agents.length; i++) {
+        const a = agents[i];
+        const el = agentElsRef.current[i];
+
+        if (a.jobId !== null) {
+          const job = liveJobs.get(a.jobId);
+          if (job) {
+            if (a.flight) {
+              const k = Math.min(1, (now - a.flight.startTime) / a.flight.durationMs);
+              const e = easeInOutCubic(k);
+              const pt = quadraticBezierPoint(
+                { x: a.flight.startX, y: a.flight.startY },
+                { x: a.flight.ctrlX, y: a.flight.ctrlY },
+                { x: job.x, y: job.y },
+                e
+              );
+              a.x = pt.x;
+              a.y = pt.y;
+              if (k >= 1) {
+                a.flight = null;
+              }
+            } else {
+              // Follow exact live corner drag (cross) or exact typed glyph right edge (ibeam)
+              const follow = job.mode === 'ibeam' ? 0.52 : 0.44;
+              a.x += (job.x - a.x) * follow;
+              a.y += (job.y - a.y) * follow;
+            }
+            a.mode = job.mode;
+            if (el && job.clickNonce > a.lastClickNonce) {
+              a.lastClickNonce = job.clickNonce;
+              triggerClickAnimation(el);
+            }
+          } else {
+            a.jobId = null;
+            a.flight = null;
+            a.mode = 'arrow';
+          }
+        } else {
+          a.mode = 'arrow';
+          let tx: number;
+          let ty: number;
+
+          if (isBooting) {
+            const pt = computeIdleOrbitPoint(
+              a.index,
+              width * 0.5,
+              height * 0.5 - 16,
+              Math.min(width, height),
+              now,
+              a.phase,
+              a.radiusScale,
+              a.angularVel
+            );
+            tx = pt.x;
+            ty = pt.y;
+          } else if (ringRect) {
+            const pt = computeRingPoint(a.index, agents.length, ringRect, now);
+            tx = pt.x;
+            ty = pt.y;
+          } else {
+            let wt = a.wanderTarget;
+            const needTarget =
+              !wt ||
+              now > a.wanderUntil ||
+              Math.hypot(wt.x - a.x, wt.y - a.y) < 14;
+            if (needTarget || !wt) {
+              const padX = Math.min(48, width * 0.08);
+              const padTop = 76;
+              const padBottom = 86;
+              wt = {
+                x: padX + Math.random() * Math.max(80, width - padX * 2),
+                y: padTop + Math.random() * Math.max(80, height - padTop - padBottom),
+              };
+              a.wanderTarget = wt;
+              a.wanderUntil = now + 1500 + Math.random() * 2300;
+            }
+            tx = wt.x;
+            ty = wt.y;
+          }
+
+          const k = isBooting ? 5 : ringRect ? 4.2 : 1.5;
+          const maxSpeed = isBooting ? 2000 : ringRect ? 860 : performanceTier === 'lite' ? 320 : 480;
+          let dvx = (tx - a.x) * k;
+          let dvy = (ty - a.y) * k;
+          const mag = Math.hypot(dvx, dvy);
+          if (mag > maxSpeed) {
+            dvx *= maxSpeed / mag;
+            dvy *= maxSpeed / mag;
+          }
+          const smooth = Math.min(1, dt * 0.006);
+          a.vx += (dvx - a.vx) * smooth;
+          a.vy += (dvy - a.vy) * smooth;
+          a.x += (a.vx * dt) / 1000;
+          a.y += (a.vy * dt) / 1000;
         }
 
-        const scale = phase === 'booting' ? 0.88 + (idx % 2) * 0.1 : 0.92;
-        drawDroneShip(d, scale);
-      });
+        if (el) {
+          el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
+          if (el.dataset.mode !== a.mode) {
+            el.dataset.mode = a.mode;
+          }
+        }
+      }
 
       frameId = window.requestAnimationFrame(render);
     };
@@ -252,31 +334,106 @@ export function BuilderDronesOverlay({ activeRect = null }: BuilderDronesOverlay
 
     return () => {
       window.cancelAnimationFrame(frameId);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('mousemove', onPointerMove);
+      window.removeEventListener('resize', onResize);
     };
-  }, [buildKey, instant, performanceTier]);
+  }, [agentCount, buildKey, liveCursorsRef, performanceTier]);
 
-  if (instant || performanceTier === 'lite') {
+  if (agentCount === 0) {
     return null;
   }
 
+  const showDesktopBoot = bootPhase === 'booting' && performanceTier === 'full';
+
   return (
     <>
-      {bootPhase === 'booting' && (
+      {showDesktopBoot && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[60] bg-[#0D1117]"
+          className="pointer-events-none fixed inset-0 z-[55] grid place-items-center bg-[#0D1117]/92 transition-opacity duration-300"
+        >
+          <div className="grid h-[54px] w-[54px] place-items-center rounded-[13px] border border-[#61AFEF]/40 bg-[#161B22] font-mono text-lg font-extrabold tracking-tight text-[#8B949E] shadow-[0_12px_36px_rgba(0,0,0,0.55)]">
+            SP
+          </div>
+        </div>
+      )}
+
+      {performanceTier === 'full' && (
+        <div
+          ref={scanlineRef}
+          aria-hidden="true"
+          style={{ opacity: 0 }}
+          className="boot-scanline-bar"
         />
       )}
-      <canvas
-        ref={canvasRef}
-        data-testid="builder-drones-canvas"
+
+      <div
+        ref={stageRef}
+        data-testid="agent-cursors-stage"
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 ${
-          bootPhase === 'booting' ? 'z-[70]' : 'z-40'
-        }`}
-      />
+        className={`pointer-events-none fixed inset-0 overflow-hidden ${
+          showDesktopBoot ? 'z-[65]' : 'z-40'
+        } ${inRing ? 'agent-stage-ring' : ''}`}
+      >
+        {Array.from({ length: agentCount }, (_, idx) => {
+          const color = AGENT_COLORS[idx % AGENT_COLORS.length];
+          const role = AGENT_ROLES[idx];
+          return (
+            <div
+              key={idx}
+              ref={(el) => {
+                agentElsRef.current[idx] = el;
+              }}
+              data-mode="arrow"
+              className="agent-cursor"
+              style={{ color }}
+            >
+              <svg className="agent-arrow" viewBox="0 0 17 22">
+                <path
+                  d="M2 1.5v16l4.4-4 3 7 2.6-1.1-3-6.9h6z"
+                  fill={color}
+                  stroke="#FFFFFF"
+                  strokeWidth="1.3"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <svg className="agent-cross" viewBox="0 0 18 18">
+                <path
+                  d="M9 1v16M1 9h16"
+                  stroke="#050506"
+                  strokeWidth="4.4"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M9 1v16M1 9h16"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <svg className="agent-ibeam" viewBox="0 0 18 18">
+                <path
+                  d="M5.5 1.5h7M5.5 16.5h7M9 1.5v15"
+                  stroke="#050506"
+                  strokeWidth="4.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M5.5 1.5h7M5.5 16.5h7M9 1.5v15"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="agent-click-ring" />
+              {role && (
+                <span className="agent-role-label" style={{ backgroundColor: color }}>
+                  {role}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </>
   );
 }

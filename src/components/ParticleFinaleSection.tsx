@@ -8,8 +8,9 @@ import { SyntaxText } from './SyntaxText';
 type MorphShape = 'SURDEEP' | 'HEART' | 'AI / ML' | 'BUILD' | "LET'S TALK";
 
 const MORPH_SEQUENCE: MorphShape[] = ['SURDEEP', 'HEART', 'AI / ML', 'BUILD', "LET'S TALK"];
-const PARTICLE_COLORS = ['#61AFEF', '#C678DD', '#98C379', '#E5C07B', '#56B6C2'];
-const PARTICLE_COUNT = 500;
+const PARTICLE_COLORS = ['#61AFEF', '#C9D1D9', '#8B949E', '#56B6C2', '#A5B4C8'];
+const PARTICLE_COUNT = 520;
+const CURSOR_ARROW_PATH_D = 'M0 0v15l4.2-3.8 2.8 6.6 2.4-1-2.8-6.5h5.6z';
 
 function sampleShapeTargets(
   shape: MorphShape,
@@ -73,36 +74,6 @@ function sampleShapeTargets(
   return points;
 }
 
-function drawMiniDroneParticle(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  vx: number,
-  vy: number,
-  size: number,
-  color: string
-) {
-  const speed = Math.hypot(vx, vy);
-  ctx.fillStyle = color;
-
-  if (speed > 0.35) {
-    const angle = Math.atan2(vy, vx);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.beginPath();
-    ctx.moveTo(size * 1.7, 0);
-    ctx.lineTo(-size * 1.2, -size * 0.95);
-    ctx.lineTo(-size * 0.55, 0);
-    ctx.lineTo(-size * 1.2, size * 0.95);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  } else {
-    ctx.fillRect(x - size * 0.5, y - size * 0.5, size * 1.15, size * 1.15);
-  }
-}
-
 export function ParticleFinaleSection() {
   const { performanceTier } = useBlueprintBuild();
   const liteMode = performanceTier === 'lite';
@@ -134,6 +105,34 @@ export function ParticleFinaleSection() {
 
     const width = (canvas.width = 680);
     const height = (canvas.height = 210);
+    const arrowPath =
+      typeof Path2D !== 'undefined' ? new Path2D(CURSOR_ARROW_PATH_D) : null;
+
+    const drawCursorArrow = (x: number, y: number, scale: number, color: string) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 1.1;
+      if (arrowPath) {
+        ctx.fill(arrowPath);
+        ctx.stroke(arrowPath);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 15);
+        ctx.lineTo(4.2, 11.2);
+        ctx.lineTo(7, 17.8);
+        ctx.lineTo(9.4, 16.8);
+        ctx.lineTo(6.6, 10.3);
+        ctx.lineTo(12.2, 10.3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -147,7 +146,7 @@ export function ParticleFinaleSection() {
       targetX: width / 2,
       targetY: height / 2,
       color: PARTICLE_COLORS[idx % PARTICLE_COLORS.length],
-      size: idx % 5 === 0 ? 2.5 : 2.0,
+      size: 0.44 + (idx % 4) * 0.055,
     }));
 
     const assignTargets = (shape: MorphShape) => {
@@ -177,8 +176,7 @@ export function ParticleFinaleSection() {
     if (prefersReducedMotion) {
       ctx.clearRect(0, 0, width, height);
       for (const p of particles) {
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.targetX, p.targetY, p.size, p.size);
+        drawCursorArrow(p.targetX, p.targetY, p.size, p.color);
       }
       return;
     }
@@ -215,7 +213,7 @@ export function ParticleFinaleSection() {
       ctx.clearRect(0, 0, width, height);
 
       for (const p of particles) {
-        drawMiniDroneParticle(ctx, p.x, p.y, p.vx, p.vy, p.size, p.color);
+        drawCursorArrow(p.x, p.y, p.size, p.color);
       }
 
       frameId = window.requestAnimationFrame(tick);
