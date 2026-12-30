@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, RotateCcw, Terminal } from 'lucide-react';
+import { ArrowUpRight, Terminal } from 'lucide-react';
 import { useBlueprintBuild } from '../context/BlueprintBuildContext';
 import { HERO_METRICS } from '../data/portfolioData';
 import { BlueprintNode } from './BlueprintNode';
 import { LiveTrainingLogs } from './LiveTrainingLogs';
 import { SyntaxText } from './SyntaxText';
-
-interface HeroSectionProps {
-  onReplayBuild: () => void;
-}
 
 const SPECIALTIES = [
   'Machine Learning',
@@ -44,7 +40,7 @@ const HERO_SIGNALS = [
 
 const KPI_COLORS = ['text-[#D19A66]', 'text-[#61AFEF]', 'text-[#C678DD]', 'text-[#98C379]'];
 
-export function HeroSection({ onReplayBuild }: HeroSectionProps) {
+export function HeroSection() {
   const { performanceTier, isTouch } = useBlueprintBuild();
   const liteMode = performanceTier === 'lite';
   const disableTilt = liteMode || isTouch;
@@ -189,19 +185,6 @@ export function HeroSection({ onReplayBuild }: HeroSectionProps) {
                 <span className="mr-1.5 text-[#C678DD]">$</span> ./get_in_touch
               </a>
             </BlueprintNode>
-
-            {!liteMode && (
-              <BlueprintNode tag="button" order={6} waveTotal={14} waitForBoot>
-                <button
-                  type="button"
-                  onClick={onReplayBuild}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border border-[#263040] bg-[#11161F] px-4 py-2.5 font-mono text-xs font-medium text-[#E5C07B] transition-colors hover:border-[#E5C07B] hover:text-[#F0D194]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  replay_build
-                </button>
-              </BlueprintNode>
-            )}
           </div>
         </div>
 

@@ -351,8 +351,8 @@ export function BuilderDronesOverlay() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-[55] grid place-items-center bg-[#0D1117]/92 transition-opacity duration-300"
         >
-          <div className="grid h-[54px] w-[54px] place-items-center rounded-[13px] border border-[#61AFEF]/40 bg-[#161B22] font-mono text-lg font-extrabold tracking-tight text-[#8B949E] shadow-[0_12px_36px_rgba(0,0,0,0.55)]">
-            SP
+          <div className="grid h-[54px] w-[54px] place-items-center rounded-[13px] border border-[#61AFEF]/60 bg-[#161B22] font-mono text-base font-bold tracking-tight text-[#61AFEF] shadow-[0_12px_36px_rgba(0,0,0,0.55)]">
+            &lt;/&gt;
           </div>
         </div>
       )}

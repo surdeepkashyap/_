@@ -26,19 +26,13 @@ export function App() {
     return new URLSearchParams(window.location.search).get('autostart') === '1';
   }, []);
 
-  const [buildKey, setBuildKey] = useState(1);
+  const [buildKey] = useState(1);
   const [introComplete, setIntroComplete] = useState(
     () => skipIntro || readWindowPerformanceProfile().tier === 'lite'
   );
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
-
-  const handleReplayBuild = useCallback(() => {
-    setIntroComplete(false);
-    setBuildKey((prev) => prev + 1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
 
   const handleBuildComplete = useCallback(() => {
     setIntroComplete(true);
@@ -60,7 +54,7 @@ export function App() {
         <Navbar />
 
         <main className="relative z-10">
-          <HeroSection onReplayBuild={handleReplayBuild} />
+          <HeroSection />
 
           <Scroll3DShowcase />
 
